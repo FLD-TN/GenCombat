@@ -126,7 +126,9 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
         if (cds != null) {
             for (String k : cds.getKeys(false)) p.set(d + "always.item-cooldowns." + k.toUpperCase(java.util.Locale.ROOT), cds.getInt(k));
         }
-        File lo = new File(getDataFolder().getParentFile(), "GenCore/loadout.yml");
+        // GenCore 0.3: player/loadout.yml (older: loadout.yml in the folder root)
+        File lo = new File(getDataFolder().getParentFile(), "GenCore/player/loadout.yml");
+        if (!lo.exists()) lo = new File(getDataFolder().getParentFile(), "GenCore/loadout.yml");
         if (lo.exists()) {
             YamlConfiguration l = YamlConfiguration.loadConfiguration(lo);
             if (l.contains("potions.cooldown-seconds")) p.set(d + "always.potion-cooldown", l.getInt("potions.cooldown-seconds"));
