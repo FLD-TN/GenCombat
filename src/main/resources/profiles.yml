@@ -1,50 +1,75 @@
-# GenCombat - profiles.yml: hồ sơ luật khi đang combat. Mỗi world / vùng dùng 1 hồ sơ (config.yml worlds, hooks,
-# regions.yml). Hồ sơ khác kế thừa: extends: default, rồi chỉ ghi chỗ khác.
+# GenCombat - profiles.yml: mọi luật PvP / combat của GenPvP.
+# Hồ sơ "default" = luật GLOBAL (mọi nơi). World / vùng dùng hồ sơ khác (config.yml worlds, hooks; regions.yml) thì
+# chỉ ghi chỗ khác: extends: default.
 #
-# tag-seconds: giây combat (đánh / bị đánh lại thì tính lại từ đầu)
-# commands.mode: BLACKLIST (chặn các lệnh trong list) hoặc WHITELIST (chỉ cho dùng các lệnh trong list)
-# teleport-block: nguyên nhân teleport bị chặn: COMMAND, PLUGIN, ENDER_PEARL, CHORUS_FRUIT, NETHER_PORTAL, END_PORTAL...
-#   (đừng chặn PLUGIN nếu muốn Escape Tower / pet Trapjaw vẫn chạy)
-# item-cooldowns: hồi chiêu riêng khi đang combat (giây). blocked-items: không dùng được khi đang combat.
-# gencore-menus: chặn shop, Goldshop, Soul Shop, bán, sửa, enchant, vault, Repair All, Recall của GenCore
-# on-logout: phạt khi thoát game lúc đang combat
-#   kill: chết + rơi đồ tại chỗ (Pika). money-percent: mất % tiền. drop-percent: rơi % số ô đồ (khi kill: false)
-#   commands: lệnh console (%player% %enemy%). broadcast: báo cả server. punish-at: QUIT (lúc thoát) / JOIN (lúc vào lại)
-#   npc: để lại "người giả" mặc đồ y hệt trong seconds giây; bị giết thì người thoát chết + rơi đồ (thay cho kill)
+# always: luôn có (đang combat hay không)
+#   pvp: false = không ai đánh nhau được ở đây
+#   item-cooldowns: hồi chiêu item (giây), vd FIREWORK_ROCKET: 30
+#   potion-cooldown: mọi loại thuốc (uống / ném) chung 1 hồi chiêu (giây, 0 = tắt)
+#   elytra-cooldown: bay elytra xong phải đợi bấy nhiêu giây mới bay lại (0 = tắt)
+#   blocked-items: không dùng được
+# combat: thêm khi đang combat (số lớn hơn được dùng khi trùng với always)
+#   tag-seconds: giây combat (đánh / bị đánh lại thì tính lại từ đầu)
+#   commands.mode: BLACKLIST (chặn các lệnh trong list) / WHITELIST (chỉ cho các lệnh trong list)
+#   teleport-block: COMMAND, PLUGIN, ENDER_PEARL, CHORUS_FRUIT, NETHER_PORTAL, END_PORTAL...
+#     (đừng chặn PLUGIN nếu muốn Escape Tower / pet Trapjaw vẫn chạy)
+#   no-elytra: cấm bay elytra. elytra-cooldown / potion-cooldown / item-cooldowns / blocked-items: như always
+#   no-flight, no-riptide, no-mount, remove-invisibility, no-block-place, no-block-break, no-containers
+#   gencore-menus: chặn shop, Goldshop, Soul Shop, bán, sửa, enchant, vault, Repair All, Recall của GenCore
+#   on-logout: thoát game khi đang combat
+#     kill: chết + rơi đồ tại chỗ (Pika). money-percent: mất % tiền (người giết nhận). drop-percent: rơi % số ô đồ
+#     (khi kill: false). commands: lệnh console (%player% %enemy%). broadcast: báo cả server.
+#     punish-at: QUIT (lúc thoát) / JOIN (lúc vào lại).
+#     npc: để lại người giả mặc đồ y hệt seconds giây; bị giết thì người thoát chết + rơi đồ (thay cho kill)
 
 profiles:
   default:
-    tag-seconds: 15
-    commands:
-      mode: BLACKLIST
-      list: [spawn, home, homes, tpa, tpaccept, tpahere, tpyes, warp, warps, back, pv, playervault, ec, enderchest,
-             fix, repair, sell, sellall, shop, genshop, ah, auctionhouse, trade, kit, kits, rtp, wild, hub, lobby,
-             fly, gamemode, gm, god, vanish, v]
-    teleport-block: [COMMAND]
-    no-elytra: true
-    no-flight: true
-    no-riptide: false
-    no-mount: false
-    remove-invisibility: false
-    item-cooldowns:
-      ENDER_PEARL: 15
-    blocked-items: []
-    no-block-place: false
-    no-block-break: false
-    no-containers: false
-    gencore-menus: true
-    on-logout:
-      kill: true
-      money-percent: 0
-      drop-percent: 0
-      commands: []
-      broadcast: true
-      punish-at: QUIT
-      npc:
-        enabled: false
-        seconds: 15
+    always:
+      pvp: true
+      item-cooldowns:
+        FIREWORK_ROCKET: 30
+        ENCHANTED_GOLDEN_APPLE: 180
+        WIND_CHARGE: 5
+      # Pika: thuốc 2 phút (09/2026 còn 50 giây)
+      potion-cooldown: 120
+      elytra-cooldown: 0
+      blocked-items: []
+    combat:
+      tag-seconds: 15
+      commands:
+        mode: BLACKLIST
+        list: [spawn, home, homes, tpa, tpaccept, tpahere, tpyes, warp, warps, back, pv, playervault, ec, enderchest,
+               fix, repair, sell, sellall, shop, genshop, ah, auctionhouse, trade, kit, kits, rtp, wild, hub, lobby,
+               fly, gamemode, gm, god, vanish, v]
+      teleport-block: [COMMAND]
+      no-elytra: true
+      elytra-cooldown: 0
+      no-flight: true
+      no-riptide: false
+      no-mount: false
+      remove-invisibility: false
+      item-cooldowns:
+        ENDER_PEARL: 15
+      potion-cooldown: 0
+      blocked-items: []
+      no-block-place: false
+      no-block-break: false
+      no-containers: false
+      gencore-menus: true
+      on-logout:
+        kill: true
+        money-percent: 0
+        drop-percent: 0
+        commands: []
+        broadcast: true
+        punish-at: QUIT
+        npc:
+          enabled: false
+          seconds: 15
 
-  # Ví dụ hồ sơ cho world sự kiện: kế thừa default, chỉ đổi chỗ khác
+  # Ví dụ hồ sơ cho world sự kiện (gán ở config.yml worlds): kế thừa default, chỉ ghi chỗ khác
   outpost:
     extends: default
-    tag-seconds: 15
+    always:
+      item-cooldowns:
+        FIREWORK_ROCKET: 30

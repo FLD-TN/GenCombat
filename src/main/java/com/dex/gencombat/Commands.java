@@ -103,7 +103,7 @@ public final class Commands implements TabExecutor {
                 say(s, "&#FFD166/gencombat tag|untag|info <người> &7- combat của 1 người");
                 say(s, "&#FFD166/gencombat newbie <người> <phút|0> &7- bảo vệ người mới");
                 say(s, "&#FFD166/gencombat region pos1|pos2|create <id>|delete <id>|list");
-                say(s, "&#FFD166/gencombat region profile <id> <hồ sơ> | flag <id> <no-tag|safe-zone|tag-on-enter> <true|false> | priority <id> <số>");
+                say(s, "&#FFD166/gencombat region profile <id> <hồ sơ> | flag <id> <no-pvp|no-tag|safe-zone|tag-on-enter> <true|false> | priority <id> <số>");
                 say(s, "&#FFD166/gencombat reload");
             }
         }
@@ -149,7 +149,7 @@ public final class Commands implements TabExecutor {
                     default -> {
                         Areas.Flag f = Areas.Flag.of(a[3]);
                         if (f == null) {
-                            say(s, "&#FF6B6B✘ Cờ: no-tag, safe-zone, tag-on-enter");
+                            say(s, "&#FF6B6B✘ Cờ: no-pvp, no-tag, safe-zone, tag-on-enter");
                             return;
                         }
                         boolean on = a.length < 5 || Boolean.parseBoolean(a[4]);
@@ -182,7 +182,7 @@ public final class Commands implements TabExecutor {
             } else if (a.length == 3 && a[0].equalsIgnoreCase("region")) {
                 plugin.areas().regions().forEach(r -> out.add(r.id()));
             } else if (a.length == 4 && a[0].equalsIgnoreCase("region") && a[1].equalsIgnoreCase("flag")) {
-                out.addAll(List.of("no-tag", "safe-zone", "tag-on-enter"));
+                out.addAll(List.of("no-pvp", "no-tag", "safe-zone", "tag-on-enter"));
             } else if (a.length == 4 && a[0].equalsIgnoreCase("region") && a[1].equalsIgnoreCase("profile")) {
                 out.addAll(plugin.profileIds());
             }

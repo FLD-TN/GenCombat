@@ -16,14 +16,24 @@ import java.util.Map;
 import java.util.Set;
 import java.util.logging.Logger;
 
-/** A rule set of profiles.yml (after {@code extends} is resolved). */
-public record Profile(String id, int tagSeconds, boolean whitelist, Set<String> commands,
-                      Set<PlayerTeleportEvent.TeleportCause> teleportBlock, boolean noElytra, boolean noFlight,
-                      boolean noRiptide, boolean noMount, boolean removeInvisibility,
-                      Map<Material, Integer> itemCooldowns, Set<Material> blockedItems, boolean noBlockPlace,
-                      boolean noBlockBreak, boolean noContainers, boolean gencoreMenus, Logout logout) {
+/**
+ * A rule set of profiles.yml (after {@code extends} is resolved): {@code always} (everywhere the profile applies,
+ * in combat or not) and {@code combat} (added while in combat). Keys written straight in a profile (older files)
+ * count as {@code combat}.
+ */
+public record Profile(String id, Always always, int tagSeconds, boolean whitelist, Set<String> commands,
+                      Set<PlayerTeleportEvent.TeleportCause> teleportBlock, boolean noElytra, int combatElytraCooldown,
+                      boolean noFlight, boolean noRiptide, boolean noMount, boolean removeInvisibility,
+                      Map<Material, Integer> itemCooldowns, int combatPotionCooldown, Set<Material> blockedItems,
+                      boolean noBlockPlace, boolean noBlockBreak, boolean noContainers, boolean gencoreMenus,
+                      Logout logout) {
 
     public enum PunishAt { QUIT, JOIN }
+
+    /** Rules that always apply where this profile is used. */
+    public record Always(boolean pvp, Map<Material, Integer> itemCooldowns, int potionCooldown, int elytraCooldown,
+                         Set<Material> blockedItems) {
+    }
 
     public record Logout(boolean kill, double moneyPercent, double dropPercent, List<String> commands,
                          boolean broadcast, PunishAt at, boolean npc, int npcSeconds) {
@@ -35,16 +45,19 @@ public record Profile(String id, int tagSeconds, boolean whitelist, Set<String> 
         return whitelist != listed;
     }
 
-    /** Every profile of the file, each one merged over its {@code extends} chain. */
-    static Map<String, Profile> load(YamlConfiguration y, Logger log) {
+    /**
+     * Every profile of the server file, each one merged over the jar's {@code default} profile and its own
+     * {@code extends} chain (so keys a jar update adds to the default profile apply without editing the file).
+     */
+    static Map<String, Profile> load(YamlConfiguration y, YamlConfiguration bundled, Logger log) {
         Map<String, Profile> out = new HashMap<>();
         ConfigurationSection root = y.getConfigurationSection("profiles");
+        ConfigurationSection base = bundled == null ? null : bundled.getConfigurationSection("profiles.default");
         if (root == null) {
-            out.put("default", parse("default", new YamlConfiguration()));
+            out.put("default", parse("default", flatten(base == null ? List.of() : List.of(base))));
             return out;
         }
         for (String id : root.getKeys(false)) {
-            YamlConfiguration merged = new YamlConfiguration();
             List<ConfigurationSection> chain = new ArrayList<>();
             Set<String> seen = new HashSet<>();
             String cur = id;
@@ -57,60 +70,80 @@ public record Profile(String id, int tagSeconds, boolean whitelist, Set<String> 
                 chain.add(0, s);
                 cur = s.getString("extends");
             }
-            // parents first, children override
-            for (ConfigurationSection s : chain) {
-                for (String k : s.getKeys(true)) {
-                    if (s.isConfigurationSection(k)) continue;
-                    merged.set(k, s.get(k));
-                }
-            }
-            out.put(id, parse(id, merged));
+            if (base != null) chain.add(0, base);
+            out.put(id, parse(id, flatten(chain)));
         }
-        out.putIfAbsent("default", parse("default", new YamlConfiguration()));
+        if (!out.containsKey("default")) out.put("default", parse("default", flatten(base == null ? List.of() : List.of(base))));
+        return out;
+    }
+
+    /** Parents first, children override; old flat combat keys moved under combat. */
+    private static YamlConfiguration flatten(List<ConfigurationSection> chain) {
+        YamlConfiguration merged = new YamlConfiguration();
+        for (ConfigurationSection s : chain) {
+            for (String k : s.getKeys(true)) {
+                if (s.isConfigurationSection(k) || k.equals("extends")) continue;
+                String key = k.startsWith("always.") || k.startsWith("combat.") ? k : "combat." + k;
+                // a list / map entry replaces the parent's whole list (item-cooldowns keep per item)
+                merged.set(key, s.get(k));
+            }
+        }
+        return merged;
+    }
+
+    private static Map<Material, Integer> cooldowns(ConfigurationSection s, String path) {
+        Map<Material, Integer> out = new EnumMap<>(Material.class);
+        ConfigurationSection c = s.getConfigurationSection(path);
+        if (c == null) return out;
+        for (String k : c.getKeys(false)) {
+            Material m = Material.matchMaterial(k);
+            if (m != null) out.put(m, Math.max(0, c.getInt(k)));
+        }
+        return out;
+    }
+
+    private static Set<Material> items(ConfigurationSection s, String path) {
+        Set<Material> out = EnumSet.noneOf(Material.class);
+        for (String k : s.getStringList(path)) {
+            Material m = Material.matchMaterial(k);
+            if (m != null) out.add(m);
+        }
         return out;
     }
 
     private static Profile parse(String id, ConfigurationSection s) {
+        Always always = new Always(s.getBoolean("always.pvp", true), cooldowns(s, "always.item-cooldowns"),
+                Math.max(0, s.getInt("always.potion-cooldown", 0)), Math.max(0, s.getInt("always.elytra-cooldown", 0)),
+                items(s, "always.blocked-items"));
+        String c = "combat.";
         Set<String> cmds = new HashSet<>();
-        for (String c : s.getStringList("commands.list")) cmds.add(c.toLowerCase(Locale.ROOT).replace("/", "").trim());
+        for (String x : s.getStringList(c + "commands.list")) cmds.add(x.toLowerCase(Locale.ROOT).replace("/", "").trim());
         Set<PlayerTeleportEvent.TeleportCause> tp = EnumSet.noneOf(PlayerTeleportEvent.TeleportCause.class);
-        List<String> tpList = s.isList("teleport-block") ? s.getStringList("teleport-block") : List.of("COMMAND");
-        for (String c : tpList) {
+        List<String> tpList = s.isList(c + "teleport-block") ? s.getStringList(c + "teleport-block") : List.of("COMMAND");
+        for (String x : tpList) {
             try {
-                tp.add(PlayerTeleportEvent.TeleportCause.valueOf(c.toUpperCase(Locale.ROOT)));
+                tp.add(PlayerTeleportEvent.TeleportCause.valueOf(x.toUpperCase(Locale.ROOT)));
             } catch (IllegalArgumentException ignored) {
             }
         }
-        Map<Material, Integer> cds = new EnumMap<>(Material.class);
-        ConfigurationSection c = s.getConfigurationSection("item-cooldowns");
-        if (c != null) {
-            for (String k : c.getKeys(false)) {
-                Material m = Material.matchMaterial(k);
-                if (m != null) cds.put(m, Math.max(0, c.getInt(k)));
-            }
-        } else if (!s.contains("item-cooldowns")) {
-            cds.put(Material.ENDER_PEARL, 15);
-        }
-        Set<Material> blocked = EnumSet.noneOf(Material.class);
-        for (String k : s.getStringList("blocked-items")) {
-            Material m = Material.matchMaterial(k);
-            if (m != null) blocked.add(m);
-        }
         PunishAt at;
         try {
-            at = PunishAt.valueOf(s.getString("on-logout.punish-at", "QUIT").toUpperCase(Locale.ROOT));
+            at = PunishAt.valueOf(s.getString(c + "on-logout.punish-at", "QUIT").toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException ex) {
             at = PunishAt.QUIT;
         }
-        Logout logout = new Logout(s.getBoolean("on-logout.kill", true), s.getDouble("on-logout.money-percent", 0),
-                s.getDouble("on-logout.drop-percent", 0), s.getStringList("on-logout.commands"),
-                s.getBoolean("on-logout.broadcast", true), at, s.getBoolean("on-logout.npc.enabled", false),
-                Math.max(1, s.getInt("on-logout.npc.seconds", 15)));
-        return new Profile(id, Math.max(1, s.getInt("tag-seconds", 15)),
-                "WHITELIST".equalsIgnoreCase(s.getString("commands.mode", "BLACKLIST")), cmds, tp,
-                s.getBoolean("no-elytra", true), s.getBoolean("no-flight", true), s.getBoolean("no-riptide", false),
-                s.getBoolean("no-mount", false), s.getBoolean("remove-invisibility", false), cds, blocked,
-                s.getBoolean("no-block-place", false), s.getBoolean("no-block-break", false),
-                s.getBoolean("no-containers", false), s.getBoolean("gencore-menus", true), logout);
+        Logout logout = new Logout(s.getBoolean(c + "on-logout.kill", true), s.getDouble(c + "on-logout.money-percent", 0),
+                s.getDouble(c + "on-logout.drop-percent", 0), s.getStringList(c + "on-logout.commands"),
+                s.getBoolean(c + "on-logout.broadcast", true), at, s.getBoolean(c + "on-logout.npc.enabled", false),
+                Math.max(1, s.getInt(c + "on-logout.npc.seconds", 15)));
+        return new Profile(id, always, Math.max(1, s.getInt(c + "tag-seconds", 15)),
+                "WHITELIST".equalsIgnoreCase(s.getString(c + "commands.mode", "BLACKLIST")), cmds, tp,
+                s.getBoolean(c + "no-elytra", true), Math.max(0, s.getInt(c + "elytra-cooldown", 0)),
+                s.getBoolean(c + "no-flight", true), s.getBoolean(c + "no-riptide", false),
+                s.getBoolean(c + "no-mount", false), s.getBoolean(c + "remove-invisibility", false),
+                cooldowns(s, c + "item-cooldowns"), Math.max(0, s.getInt(c + "potion-cooldown", 0)),
+                items(s, c + "blocked-items"), s.getBoolean(c + "no-block-place", false),
+                s.getBoolean(c + "no-block-break", false), s.getBoolean(c + "no-containers", false),
+                s.getBoolean(c + "gencore-menus", true), logout);
     }
 }

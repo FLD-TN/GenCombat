@@ -97,12 +97,32 @@ public final class CombatListener implements Listener {
         }
     }
 
-    /** New player protection: they can't hit or be hit (runs before the other plugins see the hit). */
+    /**
+     * Why two players may not fight here and now (message key), null = they may: a no-pvp area where either stands
+     * (spawn), a profile with {@code always.pvp: false}, the season's peace in the base world (GenCore).
+     */
+    public String rulesBlock(Player attacker, Player victim) {
+        Areas.Area va = plugin.areas().at(victim.getLocation());
+        Areas.Area aa = plugin.areas().at(attacker.getLocation());
+        if (va.has(Areas.Flag.NO_PVP) || aa.has(Areas.Flag.NO_PVP)) return "pvp-zone";
+        if (!va.profile().always().pvp() || !aa.profile().always().pvp()) return "pvp-zone";
+        if (plugin.getConfig().getBoolean("season-pvp", true)
+                && !GenMenuApi.seasonAllowsPvp(victim.getWorld().getName())) return "pvp-peace";
+        return null;
+    }
+
+    /** PvP rules and new player protection (runs before the other plugins see the hit). */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
-    public void onProtected(EntityDamageByEntityEvent event) {
+    public void onPvpRules(EntityDamageByEntityEvent event) {
         if (!(event.getEntity() instanceof Player victim)) return;
         Player attacker = behind(event.getDamager());
         if (attacker == null || attacker.equals(victim)) return;
+        String why = rulesBlock(attacker, victim);
+        if (why != null) {
+            event.setCancelled(true);
+            plugin.actionbar(attacker, why);
+            return;
+        }
         if (plugin.newbie().protectedNow(attacker)) {
             if (plugin.getConfig().getBoolean("newbie.lose-on-attack", true)) {
                 plugin.newbie().end(attacker, "newbie-lost-attack");
@@ -157,12 +177,31 @@ public final class CombatListener implements Listener {
         }
     }
 
+    /** player -> when they last stopped gliding (elytra cooldown) */
+    private final Map<UUID, Long> glideEnd = new HashMap<>();
+
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onGlide(EntityToggleGlideEvent event) {
-        if (!event.isGliding() || !(event.getEntity() instanceof Player p)) return;
-        if (cm().inCombat(p) && profile(p).noElytra()) {
+        if (!(event.getEntity() instanceof Player p)) return;
+        if (!event.isGliding()) {
+            glideEnd.put(p.getUniqueId(), System.currentTimeMillis());
+            return;
+        }
+        Profile pr = profile(p);
+        boolean in = cm().inCombat(p);
+        if (in && pr.noElytra()) {
             event.setCancelled(true);
             plugin.actionbar(p, "no-elytra", "seconds", cm().secondsLeft(p));
+            return;
+        }
+        int cd = Math.max(pr.always().elytraCooldown(), in ? pr.combatElytraCooldown() : 0);
+        Long end = glideEnd.get(p.getUniqueId());
+        if (cd > 0 && end != null) {
+            long left = end + cd * 1000L - System.currentTimeMillis();
+            if (left > 0) {
+                event.setCancelled(true);
+                plugin.actionbar(p, "elytra-cooldown", "seconds", (left + 999) / 1000);
+            }
         }
     }
 
@@ -234,8 +273,17 @@ public final class CombatListener implements Listener {
         ItemStack item = event.getItem();
         if (item == null) return;
         Player p = event.getPlayer();
-        if (!cm().inCombat(p)) return;
-        if (item.getType() == Material.END_CRYSTAL && event.getClickedBlock() != null) {
+        Material type = item.getType();
+        // eaten / drunk items are handled when consumed (a cooldown now would stop the eating)
+        if (type.isEdible() || type == Material.POTION || type == Material.MILK_BUCKET) {
+            if (blocked(p, type)) event.setCancelled(true);
+            return;
+        }
+        if (type == Material.SPLASH_POTION || type == Material.LINGERING_POTION) {
+            potion(p, event);
+            return;
+        }
+        if (cm().inCombat(p) && type == Material.END_CRYSTAL && event.getClickedBlock() != null) {
             // the crystal about to be placed: whoever places it is behind its explosion
             Bukkit.getScheduler().runTask(plugin, () -> {
                 for (Entity e : p.getNearbyEntities(6, 6, 6)) {
@@ -243,31 +291,75 @@ public final class CombatListener implements Listener {
                 }
             });
         }
-        cooldown(p, item.getType(), event);
+        cooldown(p, type, event);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onConsume(PlayerItemConsumeEvent event) {
         Player p = event.getPlayer();
-        if (cm().inCombat(p)) cooldown(p, event.getItem().getType(), event);
+        Material m = event.getItem().getType();
+        if (m == Material.POTION) potion(p, event);
+        else cooldown(p, m, event);
+    }
+
+    /** Blocked by always.blocked-items, or combat blocked-items while in combat (message sent). */
+    private boolean blocked(Player p, Material m) {
+        Profile pr = profile(p);
+        boolean in = cm().inCombat(p);
+        if (pr.always().blockedItems().contains(m) || in && pr.blockedItems().contains(m)) {
+            plugin.send(p, "blocked", "seconds", cm().secondsLeft(p));
+            return true;
+        }
+        return false;
+    }
+
+    /** Seconds of an item's cooldown here: always, and the combat one while in combat (the longer wins). */
+    private int seconds(Player p, Material m) {
+        Profile pr = profile(p);
+        int s = pr.always().itemCooldowns().getOrDefault(m, 0);
+        if (cm().inCombat(p)) s = Math.max(s, pr.itemCooldowns().getOrDefault(m, 0));
+        return s;
+    }
+
+    private static final Material[] POTIONS = {Material.POTION, Material.SPLASH_POTION, Material.LINGERING_POTION};
+
+    /** Every kind of potion shares one cooldown (always.potion-cooldown, combat potion-cooldown). */
+    private void potion(Player p, org.bukkit.event.Cancellable event) {
+        if (blocked(p, Material.POTION)) {
+            event.setCancelled(true);
+            return;
+        }
+        Profile pr = profile(p);
+        int s = Math.max(pr.always().potionCooldown(), cm().inCombat(p) ? pr.combatPotionCooldown() : 0);
+        if (s <= 0) return;
+        for (Material m : POTIONS) {
+            if (p.hasCooldown(m)) {
+                event.setCancelled(true);
+                plugin.actionbar(p, "item-cooldown", "seconds", (p.getCooldown(m) + 19) / 20);
+                return;
+            }
+        }
+        int ticks = s * 20;
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            for (Material m : POTIONS) p.setCooldown(m, Math.max(p.getCooldown(m), ticks));
+        });
     }
 
     private void cooldown(Player p, Material m, org.bukkit.event.Cancellable event) {
-        Profile pr = profile(p);
-        if (pr.blockedItems().contains(m)) {
+        if (blocked(p, m)) {
             event.setCancelled(true);
-            plugin.send(p, "blocked", "seconds", cm().secondsLeft(p));
             return;
         }
-        Integer seconds = pr.itemCooldowns().get(m);
-        if (seconds == null || seconds <= 0) return;
+        int seconds = seconds(p, m);
+        if (seconds <= 0) return;
         if (p.hasCooldown(m)) {
             event.setCancelled(true);
             plugin.actionbar(p, "item-cooldown", "seconds", (p.getCooldown(m) + 19) / 20);
             return;
         }
         // after the vanilla use (pearl sets its own 1 second cooldown first)
-        Bukkit.getScheduler().runTask(plugin, () -> p.setCooldown(m, Math.max(p.getCooldown(m), seconds * 20)));
+        int ticks = seconds * 20;
+        Bukkit.getScheduler().runTask(plugin, () -> p.setCooldown(m, Math.max(p.getCooldown(m), ticks)));
     }
 
     /** tag-on-enter (warzone): stepping in = combat. */
@@ -283,5 +375,11 @@ public final class CombatListener implements Listener {
 
     public void forgetCrystal(UUID id) {
         crystals.remove(id);
+    }
+
+    /** Every minute: crystals that exploded, glide times of players who left. */
+    public void cleanup() {
+        crystals.keySet().removeIf(id -> Bukkit.getEntity(id) == null);
+        glideEnd.keySet().removeIf(id -> Bukkit.getPlayer(id) == null);
     }
 }

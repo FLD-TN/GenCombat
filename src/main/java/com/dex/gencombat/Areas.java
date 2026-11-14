@@ -22,7 +22,7 @@ import java.util.Set;
 public final class Areas {
 
     public enum Flag {
-        NO_TAG, SAFE_ZONE, TAG_ON_ENTER;
+        NO_PVP, NO_TAG, SAFE_ZONE, TAG_ON_ENTER;
 
         static Flag of(String s) {
             try {
@@ -107,7 +107,7 @@ public final class Areas {
     public void save() {
         YamlConfiguration y = new YamlConfiguration();
         y.options().setHeader(List.of("GenCombat - regions.yml: vùng riêng (/gencombat region ...).",
-                "flags: no-tag, safe-zone, tag-on-enter. profile: hồ sơ của profiles.yml ('' = theo world).",
+                "flags: no-pvp, no-tag, safe-zone, tag-on-enter. profile: hồ sơ của profiles.yml ('' = theo world).",
                 "priority: vùng chồng nhau thì số lớn hơn được dùng."));
         for (Region r : regions.values()) {
             String p = "regions." + r.id + ".";

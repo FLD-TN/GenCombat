@@ -11,7 +11,7 @@ blocked-command: '&#FF6B6B✘ Lệnh này bị chặn khi đang combat. Thử l�
 blocked-teleport: '&#FF6B6B✘ Không teleport được khi đang combat. Thử lại sau &f%seconds% giây'
 no-elytra: '&#FF6B6BKhông bay elytra khi đang combat &7(còn %seconds% giây)'
 no-flight: '&#FF6B6BĐã tắt bay vì đang combat'
-item-cooldown: '&#FF6B6B✘ Đang hồi khi combat. Thử lại sau &f%seconds% giây'
+item-cooldown: '&#FF6B6B✘ Đang hồi. Thử lại sau &f%seconds% giây'
 safe-zone: '&#FF6B6BKhông vào vùng an toàn khi đang combat &7(còn %seconds% giây)'
 combat-logged: '&#FF6B6B%player% &7thoát game khi đang combat và đã chết'
 combat-logged-npc: '&#FF6B6B%player% &7thoát game khi đang combat, người giả của họ còn đứng lại &f%seconds% giây'
@@ -19,6 +19,11 @@ npc-killed: '&#FF6B6BNgười giả của bạn đã bị giết khi bạn thoá
 punished-join: '&#FF6B6BBạn đã thoát game khi đang combat nên bị phạt'
 money-lost: '&#FF6B6BBạn mất &a%amount% &#FF6B6Bvì thoát game khi đang combat'
 status: '&#FFD166Bạn đang combat, còn &f%seconds% giây'
+# action bar khi đánh vào chỗ / lúc không được PvP
+pvp-zone: '&#FF6B6B✘ Không PvP ở đây'
+pvp-peace: '&#FF6B6B✘ Đang hoà bình, chưa PvP được'
+# %seconds%
+elytra-cooldown: '&#FF6B6BElytra đang hồi &7(còn %seconds% giây)'
 status-free: '&#7CFC9A✔ Bạn không combat'
 
 newbie-start: '&#7CFC9A✔ Bạn được bảo vệ người mới &f%minutes% phút&#7CFC9A: không ai đánh được bạn và bạn cũng không đánh được ai. &7(/newbie off để tắt sớm)'

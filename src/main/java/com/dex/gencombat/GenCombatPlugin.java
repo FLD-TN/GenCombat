@@ -87,6 +87,7 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
         }, 20L, 20L);
         Bukkit.getScheduler().runTaskTimer(this, safeZones::tick, 10L, 10L);
         Bukkit.getScheduler().runTaskTimer(this, () -> {
+            listener.cleanup();
             newbie.saveAll();
             dataDirty = true;
             flushData();
@@ -103,24 +104,40 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
         flushData();
     }
 
-    /** First start: GenCore's old combat settings (combat.* of its config.yml) become the default profile. */
+    /**
+     * First start: the PvP / combat settings GenCore used to have (config.yml combat.*, item-cooldowns,
+     * spawn.no-pvp; loadout.yml potions.cooldown-seconds) become the default profile.
+     */
     private void importGenCore() {
         File gc = new File(getDataFolder().getParentFile(), "GenCore/config.yml");
         if (!gc.exists()) return;
         YamlConfiguration old = YamlConfiguration.loadConfiguration(gc);
-        if (!old.isConfigurationSection("combat")) return;
         File pf = new File(getDataFolder(), "profiles.yml");
         YamlConfiguration p = YamlConfiguration.loadConfiguration(pf);
-        if (old.contains("combat.seconds")) p.set("profiles.default.tag-seconds", old.getInt("combat.seconds", 15));
-        if (old.contains("combat.no-elytra")) p.set("profiles.default.no-elytra", old.getBoolean("combat.no-elytra", true));
+        String d = "profiles.default.";
+        if (old.contains("combat.seconds")) p.set(d + "combat.tag-seconds", old.getInt("combat.seconds", 15));
+        if (old.contains("combat.no-elytra")) p.set(d + "combat.no-elytra", old.getBoolean("combat.no-elytra", true));
         if (old.isList("combat.blocked-commands")) {
-            List<String> merged = new ArrayList<>(p.getStringList("profiles.default.commands.list"));
+            List<String> merged = new ArrayList<>(p.getStringList(d + "combat.commands.list"));
             for (String c : old.getStringList("combat.blocked-commands")) if (!merged.contains(c)) merged.add(c);
-            p.set("profiles.default.commands.list", merged);
+            p.set(d + "combat.commands.list", merged);
+        }
+        var cds = old.getConfigurationSection("item-cooldowns");
+        if (cds != null) {
+            for (String k : cds.getKeys(false)) p.set(d + "always.item-cooldowns." + k.toUpperCase(java.util.Locale.ROOT), cds.getInt(k));
+        }
+        File lo = new File(getDataFolder().getParentFile(), "GenCore/loadout.yml");
+        if (lo.exists()) {
+            YamlConfiguration l = YamlConfiguration.loadConfiguration(lo);
+            if (l.contains("potions.cooldown-seconds")) p.set(d + "always.potion-cooldown", l.getInt("potions.cooldown-seconds"));
+        }
+        if (old.contains("spawn.no-pvp") && !old.getBoolean("spawn.no-pvp", true)) {
+            getConfig().set("hooks.gencore-spawn.flags", List.of("no-tag", "safe-zone"));
+            saveConfig();
         }
         try {
             p.save(pf);
-            getLogger().info("Took the combat settings of GenCore's config.yml into profiles.yml (default)");
+            getLogger().info("Took the PvP / combat settings of GenCore into profiles.yml (default)");
         } catch (IOException ex) {
             getLogger().warning("Cannot write profiles.yml: " + ex.getMessage());
         }
@@ -130,7 +147,8 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
         reloadConfig();
         YamlConfiguration bundledCfg = bundled("config.yml");
         if (bundledCfg != null) getConfig().setDefaults(bundledCfg);
-        profiles = Profile.load(YamlConfiguration.loadConfiguration(new File(getDataFolder(), "profiles.yml")), getLogger());
+        profiles = Profile.load(YamlConfiguration.loadConfiguration(new File(getDataFolder(), "profiles.yml")),
+                bundled("profiles.yml"), getLogger());
         messages = YamlConfiguration.loadConfiguration(new File(getDataFolder(), "messages.yml"));
         YamlConfiguration bundledMsg = bundled("messages.yml");
         if (bundledMsg != null) messages.setDefaults(bundledMsg);

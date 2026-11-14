@@ -5,18 +5,21 @@
 worlds: {}
 #  genpvp_events: outpost
 
-# Vùng có sẵn của plugin khác. flags: no-tag (không vào combat), safe-zone (người đang combat không vào được),
-# tag-on-enter (bước vào là combat). profile: hồ sơ dùng trong vùng ('' = theo world).
+# Vùng có sẵn của plugin khác. flags: no-pvp (không đánh nhau), no-tag (không vào combat), safe-zone (người đang
+# combat không vào được), tag-on-enter (bước vào là combat). profile: hồ sơ dùng trong vùng ('' = theo world).
 hooks:
-  # Spawn của GenCore
+  # Spawn của GenCore: không PvP (đứng trong spawn cũng không đánh ra ngoài được)
   gencore-spawn:
-    flags: [no-tag, safe-zone]
+    flags: [no-pvp, no-tag, safe-zone]
     profile: ''
   # Vùng GenEvents theo loại (KOTH, STRONGHOLD, OUTPOST, WARZONE, TREASURE)
   genevents:
     WARZONE:
       flags: [tag-on-enter]
       profile: ''
+
+# Mùa GenPvP (GenCore): ở world base chỉ PvP được trong pha PvP (Peace / hết mùa = không PvP)
+season-pvp: true
 
 # Hiển thị khi đang combat
 display:

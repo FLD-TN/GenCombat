@@ -59,8 +59,9 @@ public final class CombatManager implements CombatProvider {
     }
 
     @Override
-    public boolean pvpProtected(Player p) {
-        return plugin.newbie().protectedNow(p);
+    public boolean pvpAllowed(Player attacker, Player victim) {
+        return plugin.listener().rulesBlock(attacker, victim) == null
+                && !plugin.newbie().protectedNow(attacker) && !plugin.newbie().protectedNow(victim);
     }
 
     // ------------------------------------------------------------------ tagging
