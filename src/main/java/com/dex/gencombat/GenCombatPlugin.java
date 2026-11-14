@@ -24,6 +24,27 @@ import java.util.Map;
  */
 public final class GenCombatPlugin extends JavaPlugin implements Listener {
 
+    /** data/{@code name}: written by the plugin, not edited by hand; a file of the old flat layout is moved there. */
+    public java.io.File dataFile(String name) {
+        java.io.File data = new java.io.File(getDataFolder(), "data");
+        java.io.File now = new java.io.File(data, name);
+        if (!now.exists()) {
+            for (String s : new String[]{"", "-wal", "-shm", "-journal"}) {
+                java.io.File old = new java.io.File(getDataFolder(), name + s);
+                if (!old.isFile()) continue;
+                try {
+                    java.nio.file.Files.createDirectories(data.toPath());
+                    java.nio.file.Files.move(old.toPath(), new java.io.File(data, name + s).toPath());
+                } catch (java.io.IOException ex) {
+                    getLogger().warning("Cannot move " + name + s + " to data/: " + ex.getMessage());
+                }
+            }
+            if (!data.exists() && !data.mkdirs()) getLogger().warning("Cannot create the data folder");
+        }
+        return now;
+    }
+
+
     private Map<String, Profile> profiles = Map.of();
     private YamlConfiguration messages;
     private YamlConfiguration data;
@@ -45,7 +66,7 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
         if (firstRun) saveResource("profiles.yml", false);
         if (!new File(getDataFolder(), "messages.yml").exists()) saveResource("messages.yml", false);
         if (firstRun) importGenCore();
-        dataFile = new File(getDataFolder(), "data.yml");
+        dataFile = dataFile("data.yml");
         data = YamlConfiguration.loadConfiguration(dataFile);
         if (getServer().getPluginManager().isPluginEnabled("GenEvents")) events = new EventsHook();
 
