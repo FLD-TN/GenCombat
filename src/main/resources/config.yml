@@ -1,0 +1,59 @@
+# GenCombat - config.yml. Luật chi tiết (chặn gì, phạt gì) nằm ở profiles.yml, vùng riêng ở regions.yml.
+# /gencombat reload để nạp lại.
+
+# Hồ sơ theo world (không ghi = default). Vùng (regions.yml / hooks) được ưu tiên hơn world.
+worlds: {}
+#  genpvp_events: outpost
+
+# Vùng có sẵn của plugin khác. flags: no-tag (không vào combat), safe-zone (người đang combat không vào được),
+# tag-on-enter (bước vào là combat). profile: hồ sơ dùng trong vùng ('' = theo world).
+hooks:
+  # Spawn của GenCore
+  gencore-spawn:
+    flags: [no-tag, safe-zone]
+    profile: ''
+  # Vùng GenEvents theo loại (KOTH, STRONGHOLD, OUTPOST, WARZONE, TREASURE)
+  genevents:
+    WARZONE:
+      flags: [tag-on-enter]
+      profile: ''
+
+# Hiển thị khi đang combat
+display:
+  actionbar: true
+  bossbar: false
+  bossbar-color: RED
+  # Âm thanh khi vào / hết combat (tên âm thanh Minecraft, '' = không)
+  sound-tag: 'entity.experience_orb.pickup'
+  sound-untag: 'block.note_block.pling'
+  # Người đang combat phát sáng (mọi người thấy)
+  glowing: false
+
+# Tường kính đỏ (chỉ người đang combat thấy) ở mép safe zone
+safe-zone:
+  barrier: true
+  barrier-block: RED_STAINED_GLASS
+  # Bán kính quét quanh người chơi (block)
+  barrier-radius: 5
+  push-back: 0.6
+
+# Thoát game khi đang combat
+combat-log:
+  # Bị kick có tính là thoát không, và lý do kick KHÔNG bị phạt (chứa đoạn chữ này, không phân biệt hoa thường)
+  punish-on-kick: true
+  kick-ignore: ['restart', 'server closed', 'server is restarting', 'afk', 'reset']
+  # Phạt nặng dần: count lần thoát trong hours giờ thì chạy thêm commands (%player%)
+  escalation:
+    - count: 3
+      hours: 24
+      commands: ['tempban %player% 10m Thoát game khi đang combat nhiều lần']
+
+# Bảo vệ người mới: lần đầu vào game được bảo vệ PvP trong minutes phút (chỉ tính lúc online).
+# Không đánh được người khác và không bị người khác đánh. Tự đánh người khác (lose-on-attack) hoặc /newbie off = mất bảo vệ.
+newbie:
+  enabled: true
+  minutes: 30
+  lose-on-attack: true
+
+# Mob đánh cũng vào combat
+mob-tag: false

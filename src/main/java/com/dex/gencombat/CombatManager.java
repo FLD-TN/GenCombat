@@ -1,0 +1,202 @@
+package com.dex.gencombat;
+
+import com.dex.gencore.api.CombatProvider;
+import com.dex.gencore.api.GenMenuApi;
+import com.dex.gencore.util.Text;
+import net.kyori.adventure.bossbar.BossBar;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Registry;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Sound;
+import org.bukkit.entity.Player;
+import org.bukkit.potion.PotionEffectType;
+
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Who is in combat, until when, against whom. Answers GenCore's "in combat?" questions ({@link CombatProvider}).
+ */
+public final class CombatManager implements CombatProvider {
+
+    private final GenCombatPlugin plugin;
+    private final Map<UUID, Long> until = new HashMap<>();
+    /** last enemy of a tagged player */
+    private final Map<UUID, UUID> enemy = new HashMap<>();
+    private final Map<UUID, BossBar> bars = new HashMap<>();
+
+    public CombatManager(GenCombatPlugin plugin) {
+        this.plugin = plugin;
+    }
+
+    // ------------------------------------------------------------------ CombatProvider
+
+    @Override
+    public boolean inCombat(Player p) {
+        Long u = until.get(p.getUniqueId());
+        return u != null && u > System.currentTimeMillis();
+    }
+
+    @Override
+    public long secondsLeft(Player p) {
+        Long u = until.get(p.getUniqueId());
+        long left = u == null ? 0 : u - System.currentTimeMillis();
+        return left <= 0 ? 0 : (left + 999) / 1000;
+    }
+
+    @Override
+    public boolean blocksMenus(Player p) {
+        return inCombat(p) && plugin.areas().at(p.getLocation()).profile().gencoreMenus();
+    }
+
+    @Override
+    public void hit(Player attacker, Player victim) {
+        plugin.listener().pvpHit(attacker, victim);
+    }
+
+    @Override
+    public boolean pvpProtected(Player p) {
+        return plugin.newbie().protectedNow(p);
+    }
+
+    // ------------------------------------------------------------------ tagging
+
+    public UUID enemyOf(Player p) {
+        return inCombat(p) ? enemy.get(p.getUniqueId()) : null;
+    }
+
+    public String enemyName(Player p) {
+        UUID e = enemyOf(p);
+        if (e == null) return "";
+        String n = Bukkit.getOfflinePlayer(e).getName();
+        return n == null ? "" : n;
+    }
+
+    /** Tags for the profile's time of where the player stands; {@code by} may be null (tag-on-enter, admin). */
+    public void tag(Player p, Player by) {
+        tag(p, by, plugin.areas().at(p.getLocation()).profile().tagSeconds());
+    }
+
+    public void tag(Player p, Player by, int seconds) {
+        if (p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR) return;
+        Areas.Area area = plugin.areas().at(p.getLocation());
+        if (area.has(Areas.Flag.NO_TAG) && by != null) return;
+        boolean was = inCombat(p);
+        long end = System.currentTimeMillis() + seconds * 1000L;
+        Long cur = until.get(p.getUniqueId());
+        if (cur == null || cur < end) until.put(p.getUniqueId(), end);
+        if (by != null) enemy.put(p.getUniqueId(), by.getUniqueId());
+        if (!was) {
+            plugin.send(p, "tagged", "seconds", seconds, "enemy", by == null ? "" : by.getName());
+            sound(p, "display.sound-tag");
+            Profile pr = area.profile();
+            if (pr.noElytra() && p.isGliding()) p.setGliding(false);
+            if (pr.noFlight() && p.isFlying() && !p.hasPermission("gencombat.bypass")) {
+                p.setFlying(false);
+                p.setAllowFlight(false);
+                plugin.send(p, "no-flight");
+            }
+            if (pr.removeInvisibility()) p.removePotionEffect(PotionEffectType.INVISIBILITY);
+            if (plugin.getConfig().getBoolean("display.glowing", false)) p.setGlowing(true);
+        }
+    }
+
+    public void untag(Player p, boolean message) {
+        boolean was = until.remove(p.getUniqueId()) != null;
+        enemy.remove(p.getUniqueId());
+        hideBar(p);
+        if (plugin.getConfig().getBoolean("display.glowing", false)) p.setGlowing(false);
+        plugin.safeZones().clear(p);
+        if (was && message) {
+            plugin.send(p, "untagged");
+            sound(p, "display.sound-untag");
+        }
+    }
+
+    private void sound(Player p, String path) {
+        String s = plugin.getConfig().getString(path, "");
+        if (s == null || s.isBlank()) return;
+        NamespacedKey key = NamespacedKey.fromString(s.toLowerCase(Locale.ROOT));
+        Sound sound = key == null ? null : Registry.SOUNDS.get(key);
+        if (sound != null) p.playSound(p.getLocation(), sound, 1f, 1f);
+    }
+
+    /** Every second: countdown display, end of combat. */
+    public void tick() {
+        long now = System.currentTimeMillis();
+        for (Iterator<Map.Entry<UUID, Long>> it = until.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<UUID, Long> e = it.next();
+            Player p = Bukkit.getPlayer(e.getKey());
+            if (p == null) {
+                it.remove();
+                enemy.remove(e.getKey());
+                continue;
+            }
+            if (e.getValue() <= now) {
+                it.remove();
+                untag(p, true);
+                continue;
+            }
+            long left = (e.getValue() - now + 999) / 1000;
+            String en = enemyName(p);
+            if (plugin.getConfig().getBoolean("display.actionbar", true)) {
+                String m = plugin.message(en.isEmpty() ? "actionbar-no-enemy" : "actionbar", "seconds", left, "enemy", en);
+                if (!m.isEmpty()) p.sendActionBar(Text.color(m));
+            }
+            if (plugin.getConfig().getBoolean("display.bossbar", false)) {
+                int total = plugin.areas().at(p.getLocation()).profile().tagSeconds();
+                showBar(p, plugin.message("bossbar", "seconds", left, "enemy", en),
+                        Math.max(0f, Math.min(1f, left / (float) Math.max(1, total))));
+            }
+        }
+    }
+
+    private void showBar(Player p, String text, float progress) {
+        BossBar bar = bars.get(p.getUniqueId());
+        BossBar.Color color;
+        try {
+            color = BossBar.Color.valueOf(plugin.getConfig().getString("display.bossbar-color", "RED").toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            color = BossBar.Color.RED;
+        }
+        if (bar == null) {
+            bar = BossBar.bossBar(Text.color(text), progress, color, BossBar.Overlay.PROGRESS);
+            bars.put(p.getUniqueId(), bar);
+            p.showBossBar(bar);
+        } else {
+            bar.name(Text.color(text));
+            bar.progress(progress);
+        }
+    }
+
+    private void hideBar(Player p) {
+        BossBar bar = bars.remove(p.getUniqueId());
+        if (bar != null) p.hideBossBar(bar);
+    }
+
+    public void forget(UUID id) {
+        until.remove(id);
+        enemy.remove(id);
+        bars.remove(id);
+    }
+
+    public Map<UUID, Long> tagged() {
+        return until;
+    }
+
+    /** GenCore provider registration. */
+    public void register() {
+        GenMenuApi.setCombatProvider(this);
+    }
+
+    public void unregister() {
+        try {
+            GenMenuApi.setCombatProvider(null);
+        } catch (RuntimeException ignored) {
+        }
+    }
+}

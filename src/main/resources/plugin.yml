@@ -1,0 +1,30 @@
+name: GenCombat
+version: '${version}'
+main: com.dex.gencombat.GenCombatPlugin
+api-version: '1.21'
+author: Dex
+description: GenPvP combat tag - profiles per world / region, combat log punishments, safe zones, new player protection
+depend: [GenCore]
+softdepend: [GenEvents, PlaceholderAPI]
+
+commands:
+  combat:
+    description: Thời gian combat còn lại
+    usage: /combat
+    aliases: [ct, combattag]
+  newbie:
+    description: Bảo vệ người mới (xem / tắt sớm)
+    usage: /newbie [off]
+    aliases: [pvpprotection]
+  gencombat:
+    description: GenCombat admin
+    usage: /gencombat <tag|untag|newbie|region|info|reload>
+    aliases: [gcombat]
+
+permissions:
+  gencombat.admin:
+    description: /gencombat
+    default: op
+  gencombat.bypass:
+    description: Bỏ qua lệnh / teleport bị chặn khi combat
+    default: op

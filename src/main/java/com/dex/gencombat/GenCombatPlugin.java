@@ -1,0 +1,230 @@
+package com.dex.gencombat;
+
+import com.dex.gencore.util.Text;
+import org.bukkit.Bukkit;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * GenCombat: combat tag of GenPvP. Rules per world / region (profiles.yml), punishments for leaving in combat,
+ * safe zones, new player protection. Takes over GenCore's own combat tag through {@code GenMenuApi.setCombatProvider}.
+ */
+public final class GenCombatPlugin extends JavaPlugin implements Listener {
+
+    private Map<String, Profile> profiles = Map.of();
+    private YamlConfiguration messages;
+    private YamlConfiguration data;
+    private File dataFile;
+    private boolean dataDirty;
+    private CombatManager combat;
+    private Areas areas;
+    private CombatListener listener;
+    private SafeZones safeZones;
+    private CombatLog combatLog;
+    private Newbie newbie;
+    private EventsHook events;
+    private Placeholders placeholders;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        boolean firstRun = !new File(getDataFolder(), "profiles.yml").exists();
+        if (firstRun) saveResource("profiles.yml", false);
+        if (!new File(getDataFolder(), "messages.yml").exists()) saveResource("messages.yml", false);
+        if (firstRun) importGenCore();
+        dataFile = new File(getDataFolder(), "data.yml");
+        data = YamlConfiguration.loadConfiguration(dataFile);
+        if (getServer().getPluginManager().isPluginEnabled("GenEvents")) events = new EventsHook();
+
+        combat = new CombatManager(this);
+        areas = new Areas(this);
+        listener = new CombatListener(this);
+        safeZones = new SafeZones(this);
+        combatLog = new CombatLog(this);
+        newbie = new Newbie(this);
+        reloadAll();
+
+        var pm = getServer().getPluginManager();
+        pm.registerEvents(listener, this);
+        pm.registerEvents(safeZones, this);
+        pm.registerEvents(combatLog, this);
+        pm.registerEvents(newbie, this);
+        pm.registerEvents(this, this);
+        combat.register();
+
+        Commands cmds = new Commands(this);
+        for (String c : List.of("combat", "newbie", "gencombat")) {
+            PluginCommand pc = getCommand(c);
+            if (pc != null) {
+                pc.setExecutor(cmds);
+                pc.setTabCompleter(cmds);
+            }
+        }
+        if (pm.isPluginEnabled("PlaceholderAPI")) {
+            placeholders = new Placeholders(this);
+            placeholders.register();
+        }
+        // players online after /reload
+        for (Player p : Bukkit.getOnlinePlayers()) newbie.load(p);
+
+        Bukkit.getScheduler().runTaskTimer(this, () -> {
+            combat.tick();
+            newbie.tick();
+            if (placeholders != null) placeholders.refresh();
+        }, 20L, 20L);
+        Bukkit.getScheduler().runTaskTimer(this, safeZones::tick, 10L, 10L);
+        Bukkit.getScheduler().runTaskTimer(this, () -> {
+            newbie.saveAll();
+            dataDirty = true;
+            flushData();
+        }, 1200L, 1200L);
+    }
+
+    @Override
+    public void onDisable() {
+        if (combat != null) combat.unregister();
+        if (combatLog != null) combatLog.shutdown();
+        if (newbie != null) newbie.saveAll();
+        if (placeholders != null) placeholders.unregister();
+        dataDirty = true;
+        flushData();
+    }
+
+    /** First start: GenCore's old combat settings (combat.* of its config.yml) become the default profile. */
+    private void importGenCore() {
+        File gc = new File(getDataFolder().getParentFile(), "GenCore/config.yml");
+        if (!gc.exists()) return;
+        YamlConfiguration old = YamlConfiguration.loadConfiguration(gc);
+        if (!old.isConfigurationSection("combat")) return;
+        File pf = new File(getDataFolder(), "profiles.yml");
+        YamlConfiguration p = YamlConfiguration.loadConfiguration(pf);
+        if (old.contains("combat.seconds")) p.set("profiles.default.tag-seconds", old.getInt("combat.seconds", 15));
+        if (old.contains("combat.no-elytra")) p.set("profiles.default.no-elytra", old.getBoolean("combat.no-elytra", true));
+        if (old.isList("combat.blocked-commands")) {
+            List<String> merged = new ArrayList<>(p.getStringList("profiles.default.commands.list"));
+            for (String c : old.getStringList("combat.blocked-commands")) if (!merged.contains(c)) merged.add(c);
+            p.set("profiles.default.commands.list", merged);
+        }
+        try {
+            p.save(pf);
+            getLogger().info("Took the combat settings of GenCore's config.yml into profiles.yml (default)");
+        } catch (IOException ex) {
+            getLogger().warning("Cannot write profiles.yml: " + ex.getMessage());
+        }
+    }
+
+    public void reloadAll() {
+        reloadConfig();
+        YamlConfiguration bundledCfg = bundled("config.yml");
+        if (bundledCfg != null) getConfig().setDefaults(bundledCfg);
+        profiles = Profile.load(YamlConfiguration.loadConfiguration(new File(getDataFolder(), "profiles.yml")), getLogger());
+        messages = YamlConfiguration.loadConfiguration(new File(getDataFolder(), "messages.yml"));
+        YamlConfiguration bundledMsg = bundled("messages.yml");
+        if (bundledMsg != null) messages.setDefaults(bundledMsg);
+        areas.load();
+    }
+
+    private YamlConfiguration bundled(String name) {
+        var in = getResource(name);
+        if (in == null) return null;
+        try (InputStreamReader r = new InputStreamReader(in, StandardCharsets.UTF_8)) {
+            return YamlConfiguration.loadConfiguration(r);
+        } catch (IOException ex) {
+            return null;
+        }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        newbie.quit(event.getPlayer());
+        dataDirty = true;
+    }
+
+    // ------------------------------------------------------------------ access
+
+    public Profile profile(String id) {
+        Profile p = profiles.get(id);
+        return p != null ? p : profiles.get("default");
+    }
+
+    public List<String> profileIds() {
+        return new ArrayList<>(profiles.keySet());
+    }
+
+    public CombatManager combat() {
+        return combat;
+    }
+
+    public Areas areas() {
+        return areas;
+    }
+
+    public CombatListener listener() {
+        return listener;
+    }
+
+    public SafeZones safeZones() {
+        return safeZones;
+    }
+
+    public CombatLog combatLog() {
+        return combatLog;
+    }
+
+    public Newbie newbie() {
+        return newbie;
+    }
+
+    EventsHook events() {
+        return events;
+    }
+
+    public YamlConfiguration data() {
+        return data;
+    }
+
+    public void saveData() {
+        dataDirty = true;
+        flushData();
+    }
+
+    private void flushData() {
+        if (!dataDirty || data == null) return;
+        dataDirty = false;
+        try {
+            data.save(dataFile);
+        } catch (IOException ex) {
+            getLogger().warning("Cannot save data.yml: " + ex.getMessage());
+        }
+    }
+
+    // ------------------------------------------------------------------ messages
+
+    public String message(String key, Object... ph) {
+        String m = messages.getString(key, "");
+        return m == null ? "" : Text.fill(m, ph);
+    }
+
+    public void send(Player p, String key, Object... ph) {
+        String m = message(key, ph);
+        if (!m.isEmpty()) p.sendMessage(Text.color(m));
+    }
+
+    public void actionbar(Player p, String key, Object... ph) {
+        String m = message(key, ph);
+        if (!m.isEmpty()) p.sendActionBar(Text.color(m));
+    }
+}
