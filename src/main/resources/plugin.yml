@@ -5,7 +5,7 @@ api-version: '1.21'
 author: Dex
 description: GenPvP combat tag - profiles per world / region, combat log punishments, safe zones, new player protection
 depend: [GenCore]
-softdepend: [GenEvents, PlaceholderAPI]
+softdepend: [GenEvents, PlaceholderAPI, WorldGuard]
 
 commands:
   combat:

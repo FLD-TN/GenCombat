@@ -17,7 +17,8 @@ import java.util.Set;
 
 /**
  * Where a player stands: which profile and which flags apply. Order: own regions (regions.yml, highest priority
- * first) &gt; GenCore spawn &gt; GenEvents zones &gt; world (config.yml worlds) &gt; default.
+ * first) &gt; WorldGuard regions named in config.yml (highest WorldGuard priority first) &gt; GenCore spawn &gt;
+ * GenEvents zones &gt; world (config.yml worlds) &gt; default.
  */
 public final class Areas {
 
@@ -69,9 +70,18 @@ public final class Areas {
         }
     }
 
+    /** A WorldGuard region named in config.yml hooks.worldguard ({@code world} null = any world). */
+    record WgRule(String world, String id, Set<Flag> flags, String profile) {
+        String label() {
+            return world == null ? id : world + ":" + id;
+        }
+    }
+
     private final GenCombatPlugin plugin;
     private final File file;
     private final Map<String, Region> regions = new LinkedHashMap<>();
+    private final List<WgRule> wgRules = new ArrayList<>();
+    private boolean worldGuard;
 
     public Areas(GenCombatPlugin plugin) {
         this.plugin = plugin;
@@ -79,6 +89,7 @@ public final class Areas {
     }
 
     public void load() {
+        loadWorldGuard();
         regions.clear();
         YamlConfiguration y = YamlConfiguration.loadConfiguration(file);
         ConfigurationSection root = y.getConfigurationSection("regions");
@@ -129,6 +140,82 @@ public final class Areas {
         } catch (IOException ex) {
             plugin.getLogger().warning("Cannot save regions.yml: " + ex.getMessage());
         }
+    }
+
+    /**
+     * config.yml hooks.worldguard: safe-regions (names, 'world:name' for one world) get safe-flags; regions.&lt;name&gt;
+     * own flags / profile. A name in both: the regions.&lt;name&gt; entry wins.
+     */
+    private void loadWorldGuard() {
+        wgRules.clear();
+        var cfg = plugin.getConfig();
+        String base = "hooks.worldguard.";
+        Map<String, WgRule> byLabel = new LinkedHashMap<>();
+        Set<Flag> safeFlags = flags(cfg.getStringList(base + "safe-flags"));
+        String safeProfile = cfg.getString(base + "safe-profile", "");
+        for (String name : cfg.getStringList(base + "safe-regions")) {
+            WgRule r = rule(name, safeFlags, safeProfile);
+            if (r != null) byLabel.put(r.label(), r);
+        }
+        ConfigurationSection own = cfg.getConfigurationSection(base + "regions");
+        if (own != null) {
+            for (String name : own.getKeys(false)) {
+                ConfigurationSection s = own.getConfigurationSection(name);
+                if (s == null) continue;
+                WgRule r = rule(name, flags(s.getStringList("flags")), s.getString("profile", ""));
+                if (r != null) byLabel.put(r.label(), r);
+            }
+        }
+        wgRules.addAll(byLabel.values());
+        worldGuard = plugin.getServer().getPluginManager().isPluginEnabled("WorldGuard");
+        if (wgRules.isEmpty()) return;
+        if (!worldGuard) {
+            plugin.getLogger().warning("hooks.worldguard has " + wgRules.size() + " region(s) but WorldGuard is not installed - ignored");
+            return;
+        }
+        for (WgRule r : wgRules) {
+            if (!WorldGuardHook.exists(plugin.getServer().getWorlds(), r.world(), r.id())) {
+                plugin.getLogger().warning("WorldGuard region '" + r.label() + "' (hooks.worldguard) does not exist yet");
+            }
+        }
+    }
+
+    private static WgRule rule(String name, Set<Flag> flags, String profile) {
+        if (name == null || name.isBlank()) return null;
+        String n = name.trim();
+        int colon = n.indexOf(':');
+        String world = colon > 0 ? n.substring(0, colon) : null;
+        String id = (colon >= 0 ? n.substring(colon + 1) : n).toLowerCase(Locale.ROOT);
+        if (id.isEmpty() || id.equals("__global__")) return null;
+        return new WgRule(world, id, flags, profile == null ? "" : profile);
+    }
+
+    /** WorldGuard regions of config.yml, as written there ('world:name' or 'name'). */
+    public List<String> worldGuardRegions() {
+        List<String> out = new ArrayList<>();
+        for (WgRule r : wgRules) out.add(r.label() + " " + r.flags());
+        return out;
+    }
+
+    public boolean worldGuardEnabled() {
+        return worldGuard;
+    }
+
+    private Area worldGuardAt(Location l) {
+        if (!worldGuard || wgRules.isEmpty() || l.getWorld() == null) return null;
+        WgRule best = null;
+        int bestPriority = WorldGuardHook.NONE;
+        String w = l.getWorld().getName();
+        for (WgRule r : wgRules) {
+            if (r.world() != null && !r.world().equalsIgnoreCase(w)) continue;
+            int p = WorldGuardHook.priorityAt(l, r.id());
+            if (p == WorldGuardHook.NONE) continue;
+            if (best == null || p > bestPriority) {
+                best = r;
+                bestPriority = p;
+            }
+        }
+        return best == null ? null : new Area(orWorld(best.profile(), l), best.flags(), "WorldGuard " + best.id());
     }
 
     public Collection<Region> regions() {
@@ -185,6 +272,8 @@ public final class Areas {
             if (r.contains(l) && (best == null || r.priority > best.priority)) best = r;
         }
         if (best != null) return new Area(orWorld(best.profile, l), best.flags, "region " + best.id);
+        Area wg = worldGuardAt(l);
+        if (wg != null) return wg;
         ConfigurationSection hooks = plugin.getConfig().getConfigurationSection("hooks");
         if (hooks != null) {
             ConfigurationSection spawn = hooks.getConfigurationSection("gencore-spawn");

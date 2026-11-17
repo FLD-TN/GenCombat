@@ -163,6 +163,11 @@ public final class Commands implements TabExecutor {
             default -> {
                 if (areas.regions().isEmpty()) say(s, "&7Chưa có vùng nào");
                 for (Areas.Region r : areas.regions()) say(s, "&f- " + r.describe());
+                List<String> wg = areas.worldGuardRegions();
+                if (!wg.isEmpty()) {
+                    say(s, "&7Region WorldGuard (config.yml)" + (areas.worldGuardEnabled() ? "" : " &#FF6B6B- chưa cài WorldGuard") + "&7:");
+                    for (String w : wg) say(s, "&f- " + w);
+                }
             }
         }
     }

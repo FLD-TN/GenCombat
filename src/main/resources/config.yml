@@ -12,6 +12,22 @@ hooks:
   gencore-spawn:
     flags: [no-pvp, no-tag, safe-zone]
     profile: ''
+  # Region WorldGuard (cần plugin WorldGuard). Ghi tên region như trong /rg list (không phân biệt hoa thường);
+  # 'tên' = mọi world, 'world:tên' = chỉ world đó. Vùng riêng ở regions.yml vẫn được ưu tiên hơn.
+  # Nhiều region chồng nhau thì region có priority WorldGuard lớn hơn được dùng.
+  worldguard:
+    # Vùng an toàn: người đang combat không vào được, trong vùng không PvP
+    safe-regions: []
+    #  - spawn
+    #  - genpvp_base:shop
+    # Cờ và hồ sơ dùng cho mọi region trong safe-regions
+    safe-flags: [no-pvp, no-tag, safe-zone]
+    safe-profile: ''
+    # Region có cờ / hồ sơ riêng (không bắt buộc). Trùng tên với safe-regions thì dùng cái ở đây.
+    regions: {}
+    #  warzone:
+    #    flags: [tag-on-enter]
+    #    profile: ''
   # Vùng GenEvents theo loại (KOTH, STRONGHOLD, OUTPOST, WARZONE, TREASURE)
   genevents:
     WARZONE:
