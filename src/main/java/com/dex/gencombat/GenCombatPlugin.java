@@ -261,7 +261,7 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
 
     public void send(Player p, String key, Object... ph) {
         String m = message(key, ph);
-        if (!m.isEmpty()) p.sendMessage(Text.color(messages.getString("prefix", "") + m));
+        if (!m.isEmpty()) p.sendMessage(Text.color(("&8(&#E09A00G&#E6AA1Ce&#ECB938n&#F3C954P&#F9D870v&#FFE88CP&8) ".equals(messages.getString("prefix", "")) ? "&8(&#E09A00G&#E6AA1CE&#ECB938N&#F3C954P&#F9D870V&#FFE88CP&8) " : messages.getString("prefix", "")) + m));
     }
 
     public void actionbar(Player p, String key, Object... ph) {
