@@ -106,6 +106,7 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
             newbie.tick();
             if (placeholders != null) placeholders.refresh();
         }, 20L, 20L);
+        Bukkit.getScheduler().runTaskTimer(this, combat::display, 2L, 2L);
         Bukkit.getScheduler().runTaskTimer(this, safeZones::tick, 10L, 10L);
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             listener.cleanup();
@@ -175,7 +176,28 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
         messages = YamlConfiguration.loadConfiguration(new File(getDataFolder(), "messages.yml"));
         YamlConfiguration bundledMsg = bundled("messages.yml");
         if (bundledMsg != null) messages.setDefaults(bundledMsg);
+        oldDefaults();
         areas.load();
+    }
+
+    /** Old jar defaults still in the server files read as the new defaults (the files are not rewritten). */
+    private static final java.util.Map<String, java.util.List<Object>> OLD_MESSAGES = java.util.Map.of(
+            "tagged", java.util.List.of("&#FF6B6B(!) Bạn đang combat &f%seconds% giây&#FF6B6B. Thoát game lúc này = chết, rơi đồ"),
+            "actionbar", java.util.List.of("&#FF6B6BCombat &f%seconds% giây &8- &7%enemy%"),
+            "actionbar-no-enemy", java.util.List.of("&#FF6B6BCombat &f%seconds% giây"),
+            "bossbar", java.util.List.of("&cCombat &f%seconds%s"));
+    private static final java.util.Map<String, java.util.List<Object>> OLD_CONFIG = java.util.Map.of(
+            "display.bossbar", java.util.List.of(false));
+
+    private void oldDefaults() {
+        for (var e : OLD_MESSAGES.entrySet()) {
+            if (messages.isSet(e.getKey()) && e.getValue().contains(messages.get(e.getKey()))) messages.set(e.getKey(), null);
+        }
+        for (var e : OLD_CONFIG.entrySet()) {
+            if (getConfig().isSet(e.getKey()) && e.getValue().contains(getConfig().get(e.getKey()))) {
+                getConfig().set(e.getKey(), getConfig().getDefaults() == null ? null : getConfig().getDefaults().get(e.getKey()));
+            }
+        }
     }
 
     private YamlConfiguration bundled(String name) {

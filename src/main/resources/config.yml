@@ -40,7 +40,9 @@ season-pvp: true
 # Hiển thị khi đang combat
 display:
   actionbar: true
-  bossbar: false
+  bossbar: true
+  # Dưới bao nhiêu giây thì hiện số lẻ (4.5s, 4.2s ... 0.1s)
+  decimal-below: 5
   bossbar-color: RED
   # Âm thanh khi vào / hết combat (tên âm thanh Minecraft, '' = không)
   sound-tag: 'entity.experience_orb.pickup'

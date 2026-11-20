@@ -126,7 +126,42 @@ public final class CombatManager implements CombatProvider {
         if (sound != null) p.playSound(p.getLocation(), sound, 1f, 1f);
     }
 
-    /** Every second: countdown display, end of combat. */
+    /** Every 2 ticks: the countdown on the actionbar / bossbar (tenths of a second near the end). */
+    public void display() {
+        long now = System.currentTimeMillis();
+        boolean action = plugin.getConfig().getBoolean("display.actionbar", true);
+        boolean boss = plugin.getConfig().getBoolean("display.bossbar", true);
+        if (!action && !boss) return;
+        for (Map.Entry<UUID, Long> e : until.entrySet()) {
+            long ms = e.getValue() - now;
+            if (ms <= 0) continue;
+            Player p = Bukkit.getPlayer(e.getKey());
+            if (p == null) continue;
+            String time = time(ms);
+            long left = (ms + 999) / 1000;
+            String en = enemyName(p);
+            if (action) {
+                String m = plugin.message(en.isEmpty() ? "actionbar-no-enemy" : "actionbar",
+                        "time", time, "seconds", left, "enemy", en);
+                if (!m.isEmpty()) p.sendActionBar(Text.color(m));
+            }
+            if (boss) {
+                int total = plugin.areas().at(p.getLocation()).profile().tagSeconds();
+                showBar(p, plugin.message("bossbar", "time", time, "seconds", left, "enemy", en),
+                        Math.max(0f, Math.min(1f, ms / (1000f * Math.max(1, total)))));
+            }
+        }
+    }
+
+    /** "6s", "5s" then "4.5s", "4.2s" ... "0.1s" below display.decimal-below seconds. */
+    private String time(long ms) {
+        double below = plugin.getConfig().getDouble("display.decimal-below", 5);
+        if (ms >= below * 1000) return ((ms + 999) / 1000) + "s";
+        long tenths = Math.max(1, (ms + 99) / 100);
+        return (tenths / 10) + "." + (tenths % 10) + "s";
+    }
+
+    /** Every second: end of combat. */
     public void tick() {
         long now = System.currentTimeMillis();
         for (Iterator<Map.Entry<UUID, Long>> it = until.entrySet().iterator(); it.hasNext(); ) {
@@ -141,17 +176,6 @@ public final class CombatManager implements CombatProvider {
                 it.remove();
                 untag(p, true);
                 continue;
-            }
-            long left = (e.getValue() - now + 999) / 1000;
-            String en = enemyName(p);
-            if (plugin.getConfig().getBoolean("display.actionbar", true)) {
-                String m = plugin.message(en.isEmpty() ? "actionbar-no-enemy" : "actionbar", "seconds", left, "enemy", en);
-                if (!m.isEmpty()) p.sendActionBar(Text.color(m));
-            }
-            if (plugin.getConfig().getBoolean("display.bossbar", false)) {
-                int total = plugin.areas().at(p.getLocation()).profile().tagSeconds();
-                showBar(p, plugin.message("bossbar", "seconds", left, "enemy", en),
-                        Math.max(0f, Math.min(1f, left / (float) Math.max(1, total))));
             }
         }
     }
