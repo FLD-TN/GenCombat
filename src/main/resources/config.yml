@@ -50,21 +50,30 @@ display:
   # Người đang combat phát sáng (mọi người thấy)
   glowing: false
 
-# Số sát thương nổi lên trên đầu mục tiêu mỗi lần đánh (sát thương thật sau giáp, phù phép, outpost, bộ đồ)
+# Số sát thương bay ra quanh mục tiêu mỗi lần đánh, giống MythicLib (sát thương thật sau giáp, phù phép, outpost, bộ đồ)
 damage-indicator:
   enabled: true
   # ATTACKER = chỉ người đánh thấy, ALL = mọi người gần đó thấy
   visible-to: ATTACKER
   # Hiện cả khi đánh mob
   mobs: true
-  # %damage% số sát thương (1 tim = 2). format-critical: đòn chí mạng (nhảy lên chém)
-  format: '&c-%damage%'
-  format-critical: '&6-%damage%'
-  # Thời gian hiện (tick, 20 = 1 giây), bay lên bao nhiêu block, lệch ngẫu nhiên bao xa, cao hơn đầu bao nhiêu
-  ticks: 20
-  rise: 0.8
-  spread: 0.5
-  offset-y: 0.3
+  # {icon} biểu tượng, {value} số sát thương (1 tim = 2, một số lẻ). icon-critical: đòn chí mạng (nhảy lên chém)
+  text: '{icon} &f{value}'
+  icon: '&c🗡'
+  icon-critical: '&c&l🗡'
+  # Vị trí hiện: quanh mục tiêu, độ cao = chiều cao x entity-height-percent + y-offset
+  entity-height-percent: 0.75
+  y-offset: 0.1
+  entity-width-percent: 0.75
+  r-offset: 0.5
+  # Bay ra xa người đánh, nảy lên rồi rơi xuống. move: false = đứng yên
+  move: true
+  radial-velocity: 1
+  gravity: 1
+  initial-upward-velocity: 1
+  # Cập nhật vị trí mỗi bao nhiêu tick, số lần cập nhật trước khi biến mất
+  tick-period: 3
+  lifespan: 20
 
 # Tường kính đỏ (chỉ người đang combat thấy) ở mép safe zone
 safe-zone:
