@@ -62,7 +62,7 @@ public final class DamageIndicators implements Listener {
         // MythicLib's text line sits 0.25 under the hologram point
         Location at = victim.getLocation().add(Math.cos(a) * radius, y - 0.25, Math.sin(a) * radius);
 
-        boolean everyone = "ALL".equalsIgnoreCase(c.getString(p + "visible-to", "ATTACKER"));
+        boolean everyone = "ALL".equalsIgnoreCase(c.getString(p + "visible-to", "ALL"));
         int period = Math.max(1, c.getInt(p + "tick-period", 3));
         TextDisplay d = victim.getWorld().spawn(at, TextDisplay.class, e -> {
             e.setPersistent(false);

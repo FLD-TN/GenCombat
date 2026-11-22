@@ -54,7 +54,7 @@ display:
 damage-indicator:
   enabled: true
   # ATTACKER = chỉ người đánh thấy, ALL = mọi người gần đó thấy
-  visible-to: ATTACKER
+  visible-to: ALL
   # Hiện cả khi đánh mob
   mobs: true
   # {icon} biểu tượng, {value} số sát thương (1 tim = 2, một số lẻ). icon-critical: đòn chí mạng (nhảy lên chém)
