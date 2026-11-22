@@ -84,6 +84,7 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
         pm.registerEvents(combatLog, this);
         pm.registerEvents(newbie, this);
         pm.registerEvents(this, this);
+        pm.registerEvents(new DamageIndicators(this), this);
         combat.register();
 
         Commands cmds = new Commands(this);

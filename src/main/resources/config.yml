@@ -50,6 +50,22 @@ display:
   # Người đang combat phát sáng (mọi người thấy)
   glowing: false
 
+# Số sát thương nổi lên trên đầu mục tiêu mỗi lần đánh (sát thương thật sau giáp, phù phép, outpost, bộ đồ)
+damage-indicator:
+  enabled: true
+  # ATTACKER = chỉ người đánh thấy, ALL = mọi người gần đó thấy
+  visible-to: ATTACKER
+  # Hiện cả khi đánh mob
+  mobs: true
+  # %damage% số sát thương (1 tim = 2). format-critical: đòn chí mạng (nhảy lên chém)
+  format: '&c-%damage%'
+  format-critical: '&6-%damage%'
+  # Thời gian hiện (tick, 20 = 1 giây), bay lên bao nhiêu block, lệch ngẫu nhiên bao xa, cao hơn đầu bao nhiêu
+  ticks: 20
+  rise: 0.8
+  spread: 0.5
+  offset-y: 0.3
+
 # Tường kính đỏ (chỉ người đang combat thấy) ở mép safe zone
 safe-zone:
   barrier: true
