@@ -1,13 +1,9 @@
 package com.dex.gencombat;
 
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.event.player.PlayerTeleportEvent;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -36,7 +32,7 @@ public record Profile(String id, Always always, int tagSeconds, boolean whitelis
 
     /** Rules that always apply where this profile is used. */
     public record Always(boolean pvp, Map<Material, Integer> itemCooldowns, int potionCooldown, int elytraCooldown,
-                         Set<Material> blockedItems, List<PotionEffect> effects) {
+                         Set<Material> blockedItems) {
     }
 
     public record Logout(boolean kill, double moneyPercent, double dropPercent, List<String> commands,
@@ -115,34 +111,10 @@ public record Profile(String id, Always always, int tagSeconds, boolean whitelis
         return out;
     }
 
-    /** "NIGHT_VISION" or "SPEED:2" (level 1 = amplifier 0): endless, no particles, icon shown. */
-    static List<PotionEffect> effects(List<String> list) {
-        List<PotionEffect> out = new ArrayList<>();
-        for (String raw : list) {
-            String[] parts = raw.trim().split(":");
-            String name = parts[0].trim().toLowerCase(Locale.ROOT).replace(' ', '_');
-            if (name.startsWith("minecraft_")) name = name.substring("minecraft_".length());
-            int level = 1;
-            if (parts.length > 1) {
-                try {
-                    level = Math.max(1, Integer.parseInt(parts[parts.length - 1].trim()));
-                } catch (NumberFormatException ignored) {
-                }
-            }
-            try {
-                PotionEffectType type = Registry.EFFECT.get(NamespacedKey.minecraft(name));
-                if (type != null) out.add(new PotionEffect(type, PotionEffect.INFINITE_DURATION, level - 1, true, false, true));
-            } catch (RuntimeException | LinkageError ignored) {
-                // unknown name / no server (tests)
-            }
-        }
-        return out;
-    }
-
     private static Profile parse(String id, ConfigurationSection s) {
         Always always = new Always(s.getBoolean("always.pvp", true), cooldowns(s, "always.item-cooldowns"),
                 Math.max(0, s.getInt("always.potion-cooldown", 0)), Math.max(0, s.getInt("always.elytra-cooldown", 0)),
-                items(s, "always.blocked-items"), effects(s.getStringList("always.effects")));
+                items(s, "always.blocked-items"));
         String c = "combat.";
         Set<String> cmds = new HashSet<>();
         for (String x : s.getStringList(c + "commands.list")) cmds.add(x.toLowerCase(Locale.ROOT).replace("/", "").trim());
