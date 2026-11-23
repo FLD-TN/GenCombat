@@ -2,8 +2,9 @@
 # /gencombat reload để nạp lại.
 
 # Hồ sơ theo world (không ghi = default). Vùng (regions.yml / hooks) được ưu tiên hơn world.
-worlds: {}
-#  genpvp_events: outpost
+worlds:
+  # World outpost (Pika: PvP mọi nơi): hồ sơ outpost của profiles.yml
+  Outpost2: outpost
 
 # Vùng có sẵn của plugin khác. flags: no-pvp (không đánh nhau), no-tag (không vào combat), safe-zone (người đang
 # combat không vào được), tag-on-enter (bước vào là combat). profile: hồ sơ dùng trong vùng ('' = theo world).
@@ -17,7 +18,9 @@ hooks:
   # Nhiều region chồng nhau thì region có priority WorldGuard lớn hơn được dùng.
   worldguard:
     # Vùng an toàn: người đang combat không vào được, trong vùng không PvP
-    safe-regions: []
+    safe-regions:
+      # Khu spawn an toàn của world outpost (/rg define outpost_spawn)
+      - outpost_spawn
     #  - spawn
     #  - genpvp_base:shop
     # Cờ và hồ sơ dùng cho mọi region trong safe-regions

@@ -190,7 +190,16 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
     private static final java.util.Map<String, java.util.List<Object>> OLD_CONFIG = java.util.Map.of(
             "display.bossbar", java.util.List.of(false));
 
+    /** Left empty in the server file = the jar's entries (owner 23/11/2026: world Outpost2, region outpost_spawn). */
+    private static final java.util.List<String> EMPTY_TO_DEFAULT = java.util.List.of("worlds", "hooks.worldguard.safe-regions");
+
     private void oldDefaults() {
+        for (String k : EMPTY_TO_DEFAULT) {
+            Object v = getConfig().get(k);
+            boolean empty = v instanceof org.bukkit.configuration.ConfigurationSection sec ? sec.getKeys(false).isEmpty()
+                    : v instanceof java.util.List<?> l && l.isEmpty();
+            if (getConfig().isSet(k) && empty) getConfig().set(k, null);
+        }
         for (var e : OLD_MESSAGES.entrySet()) {
             if (messages.isSet(e.getKey()) && e.getValue().contains(messages.get(e.getKey()))) messages.set(e.getKey(), null);
         }
