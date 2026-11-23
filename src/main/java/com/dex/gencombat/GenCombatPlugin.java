@@ -58,6 +58,7 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
     private Newbie newbie;
     private EventsHook events;
     private Placeholders placeholders;
+    private AreaEffects areaEffects;
 
     @Override
     public void onEnable() {
@@ -85,6 +86,8 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
         pm.registerEvents(newbie, this);
         pm.registerEvents(this, this);
         pm.registerEvents(new DamageIndicators(this), this);
+        areaEffects = new AreaEffects(this);
+        pm.registerEvents(areaEffects, this);
         combat.register();
 
         Commands cmds = new Commands(this);
@@ -105,6 +108,7 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             combat.tick();
             newbie.tick();
+            areaEffects.tick();
             if (placeholders != null) placeholders.refresh();
         }, 20L, 20L);
         Bukkit.getScheduler().runTaskTimer(this, combat::display, 2L, 2L);
@@ -120,6 +124,7 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
     @Override
     public void onDisable() {
         if (combat != null) combat.unregister();
+        if (areaEffects != null) areaEffects.shutdown();
         if (combatLog != null) combatLog.shutdown();
         if (newbie != null) newbie.saveAll();
         if (placeholders != null) placeholders.unregister();

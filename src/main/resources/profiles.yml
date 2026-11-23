@@ -8,6 +8,8 @@
 #   potion-cooldown: mọi loại thuốc (uống / ném) chung 1 hồi chiêu (giây, 0 = tắt)
 #   elytra-cooldown: bay elytra xong phải đợi bấy nhiêu giây mới bay lại (0 = tắt)
 #   blocked-items: không dùng được
+#   effects: hiệu ứng luôn có khi đứng ở đây, không hết giờ, ra khỏi vùng thì mất (thuốc tự uống vẫn giữ)
+#     ghi TÊN hoặc TÊN:cấp, vd [NIGHT_VISION] hay [SPEED:2]. Tên theo Minecraft: night_vision, speed, haste...
 # combat: thêm khi đang combat (số lớn hơn được dùng khi trùng với always)
 #   tag-seconds: giây combat (đánh / bị đánh lại thì tính lại từ đầu)
 #   commands.mode: BLACKLIST (chặn các lệnh trong list) / WHITELIST (chỉ cho các lệnh trong list)
@@ -34,6 +36,7 @@ profiles:
       potion-cooldown: 120
       elytra-cooldown: 0
       blocked-items: []
+      effects: []
     combat:
       tag-seconds: 15
       commands:
@@ -66,6 +69,15 @@ profiles:
         npc:
           enabled: false
           seconds: 15
+
+  # Ví dụ: vùng luôn có night vision. Gán cho region WorldGuard ở config.yml:
+  #   hooks.worldguard.regions:
+  #     <tên region>:
+  #       profile: night-vision
+  night-vision:
+    extends: default
+    always:
+      effects: [NIGHT_VISION]
 
   # Ví dụ hồ sơ cho world sự kiện (gán ở config.yml worlds): kế thừa default, chỉ ghi chỗ khác
   outpost:
