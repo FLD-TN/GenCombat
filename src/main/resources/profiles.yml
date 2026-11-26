@@ -12,7 +12,7 @@
 #   tag-seconds: giây combat (đánh / bị đánh lại thì tính lại từ đầu)
 #   commands.mode: BLACKLIST (chặn các lệnh trong list) / WHITELIST (chỉ cho các lệnh trong list)
 #   teleport-block: COMMAND, PLUGIN, ENDER_PEARL, CHORUS_FRUIT, NETHER_PORTAL, END_PORTAL...
-#     (đừng chặn PLUGIN nếu muốn Escape Tower / pet Trapjaw vẫn chạy)
+#     (đừng chặn PLUGIN nếu muốn Tháp Thoát Hiểm / Bùa Lồng Sắt vẫn chạy)
 #   no-elytra: cấm bay elytra. elytra-cooldown / potion-cooldown / item-cooldowns / blocked-items: như always
 #   no-flight, no-riptide, no-mount, remove-invisibility, no-block-place, no-block-break, no-containers
 #   gencore-menus: chặn shop, Goldshop, Soul Shop, bán, sửa, enchant, vault, Repair All, Recall của GenCore
