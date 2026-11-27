@@ -129,7 +129,7 @@ public final class CombatManager implements CombatProvider {
     /** Every 2 ticks: the countdown on the actionbar / bossbar (tenths of a second near the end). */
     public void display() {
         long now = System.currentTimeMillis();
-        boolean action = plugin.getConfig().getBoolean("display.actionbar", true);
+        boolean action = plugin.getConfig().getBoolean("display.combat-actionbar", false);
         boolean boss = plugin.getConfig().getBoolean("display.bossbar", true);
         if (!action && !boss) return;
         for (Map.Entry<UUID, Long> e : until.entrySet()) {

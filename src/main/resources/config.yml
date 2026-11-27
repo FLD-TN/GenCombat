@@ -42,7 +42,8 @@ season-pvp: true
 
 # Hiển thị khi đang combat
 display:
-  actionbar: true
+  # Đồng hồ combat trên actionbar (mặc định tắt: chat + bossbar là đủ)
+  combat-actionbar: false
   bossbar: true
   # Dưới bao nhiêu giây thì hiện số lẻ (4.5s, 4.2s ... 0.1s)
   decimal-below: 5

@@ -59,9 +59,23 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
     private EventsHook events;
     private Placeholders placeholders;
 
+    /**
+     * Owner 27/11/2026: no combat countdown on the actionbar any more (chat + bossbar). The old key display.actionbar
+     * of a server config.yml becomes display.combat-actionbar: false, once.
+     */
+    private void actionbarOff() {
+        var c = getConfig();
+        if (!c.contains("display.actionbar", true)) return;
+        c.set("display.actionbar", null);
+        if (!c.contains("display.combat-actionbar", true)) c.set("display.combat-actionbar", false);
+        saveConfig();
+        getLogger().info("config.yml: display.actionbar -> display.combat-actionbar: false");
+    }
+
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        actionbarOff();
         boolean firstRun = !new File(getDataFolder(), "profiles.yml").exists();
         if (firstRun) saveResource("profiles.yml", false);
         if (!new File(getDataFolder(), "messages.yml").exists()) saveResource("messages.yml", false);
