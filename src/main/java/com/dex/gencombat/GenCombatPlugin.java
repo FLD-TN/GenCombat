@@ -65,6 +65,12 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
      */
     private void actionbarOff() {
         var c = getConfig();
+        // owner 29/11/2026: damage-indicator.visible-to (ALL) -> show-to ATTACKER
+        if (c.contains("damage-indicator.visible-to", true)) {
+            c.set("damage-indicator.visible-to", null);
+            if (!c.contains("damage-indicator.show-to", true)) c.set("damage-indicator.show-to", "ATTACKER");
+            saveConfig();
+        }
         if (!c.contains("display.actionbar", true)) return;
         c.set("display.actionbar", null);
         if (!c.contains("display.combat-actionbar", true)) c.set("display.combat-actionbar", false);

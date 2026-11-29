@@ -142,6 +142,12 @@ public final class CombatListener implements Listener {
         cm().untag(event.getEntity(), false);
     }
 
+    /** Back alive: never still in combat from before the death. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onRespawn(org.bukkit.event.player.PlayerRespawnEvent event) {
+        cm().untag(event.getPlayer(), false);
+    }
+
     // ------------------------------------------------------------------ restrictions
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

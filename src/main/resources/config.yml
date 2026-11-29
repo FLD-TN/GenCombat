@@ -57,8 +57,10 @@ display:
 # Số sát thương bay ra quanh mục tiêu mỗi lần đánh, giống MythicLib (sát thương thật sau giáp, phù phép, outpost, bộ đồ)
 damage-indicator:
   enabled: true
-  # ATTACKER = chỉ người đánh thấy, ALL = mọi người gần đó thấy
-  visible-to: ALL
+  # ATTACKER = chỉ người đánh thấy sát thương mình gây ra, ALL = mọi người gần đó thấy
+  show-to: ATTACKER
+  # Đánh hit mới thì số của hit trước biến mất (mỗi người đánh chỉ thấy 1 số một lúc)
+  one-at-a-time: true
   # Hiện cả khi đánh mob
   mobs: true
   # {icon} biểu tượng, {value} số sát thương (1 tim = 2, một số lẻ). icon-critical: đòn chí mạng (nhảy lên chém)

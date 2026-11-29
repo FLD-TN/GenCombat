@@ -84,6 +84,8 @@ public final class CombatManager implements CombatProvider {
 
     public void tag(Player p, Player by, int seconds) {
         if (p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR) return;
+        // owner 29/11/2026: dead = out of combat (hits landing in the same tick, pets, damage over time)
+        if (p.isDead() || p.getHealth() <= 0) return;
         Areas.Area area = plugin.areas().at(p.getLocation());
         if (area.has(Areas.Flag.NO_TAG) && by != null) return;
         boolean was = inCombat(p);

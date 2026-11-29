@@ -31,6 +31,8 @@ public final class DamageIndicators implements Listener {
     private static final double DT = 0.15;
 
     private final GenCombatPlugin plugin;
+    /** The number each attacker sees now (one-at-a-time). */
+    private final java.util.Map<java.util.UUID, TextDisplay> last = new java.util.HashMap<>();
 
     public DamageIndicators(GenCombatPlugin plugin) {
         this.plugin = plugin;
@@ -62,7 +64,8 @@ public final class DamageIndicators implements Listener {
         // MythicLib's text line sits 0.25 under the hologram point
         Location at = victim.getLocation().add(Math.cos(a) * radius, y - 0.25, Math.sin(a) * radius);
 
-        boolean everyone = "ALL".equalsIgnoreCase(c.getString(p + "visible-to", "ALL"));
+        // owner 29/11/2026: only the attacker sees the damage he deals (a victim no longer sees numbers over himself)
+        boolean everyone = "ALL".equalsIgnoreCase(c.getString(p + "show-to", "ATTACKER"));
         int period = Math.max(1, c.getInt(p + "tick-period", 3));
         TextDisplay d = victim.getWorld().spawn(at, TextDisplay.class, e -> {
             e.setPersistent(false);
@@ -72,6 +75,11 @@ public final class DamageIndicators implements Listener {
             if (!everyone) e.setVisibleByDefault(false);
         });
         if (!everyone) attacker.showEntity(plugin, d);
+        // one number at a time per attacker: the new hit takes the old number away
+        if (c.getBoolean(p + "one-at-a-time", true)) {
+            TextDisplay old = last.put(attacker.getUniqueId(), d);
+            if (old != null && old.isValid()) old.remove();
+        }
 
         int lifespan = Math.max(1, c.getInt(p + "lifespan", 20));
         if (!c.getBoolean(p + "move", true)) {
