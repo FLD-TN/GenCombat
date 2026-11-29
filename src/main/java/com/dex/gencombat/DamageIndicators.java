@@ -64,8 +64,10 @@ public final class DamageIndicators implements Listener {
         // MythicLib's text line sits 0.25 under the hologram point
         Location at = victim.getLocation().add(Math.cos(a) * radius, y - 0.25, Math.sin(a) * radius);
 
-        // owner 29/11/2026: only the attacker sees the damage he deals (a victim no longer sees numbers over himself)
-        boolean everyone = "ALL".equalsIgnoreCase(c.getString(p + "show-to", "ATTACKER"));
+        // owner 29/11/2026: everyone sees the numbers except the one being hit (OTHERS); ATTACKER-ONLY = only the
+        // attacker, ALL = everyone
+        String mode = c.getString(p + "show-to", "OTHERS").toUpperCase(Locale.ROOT);
+        boolean everyone = !mode.equals("ATTACKER-ONLY");
         int period = Math.max(1, c.getInt(p + "tick-period", 3));
         TextDisplay d = victim.getWorld().spawn(at, TextDisplay.class, e -> {
             e.setPersistent(false);
@@ -75,6 +77,7 @@ public final class DamageIndicators implements Listener {
             if (!everyone) e.setVisibleByDefault(false);
         });
         if (!everyone) attacker.showEntity(plugin, d);
+        else if (!mode.equals("ALL") && victim instanceof Player hit) hit.hideEntity(plugin, d);
         // one number at a time per attacker: the new hit takes the old number away
         if (c.getBoolean(p + "one-at-a-time", true)) {
             TextDisplay old = last.put(attacker.getUniqueId(), d);

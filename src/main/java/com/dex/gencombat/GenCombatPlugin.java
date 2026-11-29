@@ -68,7 +68,12 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
         // owner 29/11/2026: damage-indicator.visible-to (ALL) -> show-to ATTACKER
         if (c.contains("damage-indicator.visible-to", true)) {
             c.set("damage-indicator.visible-to", null);
-            if (!c.contains("damage-indicator.show-to", true)) c.set("damage-indicator.show-to", "ATTACKER");
+            if (!c.contains("damage-indicator.show-to", true)) c.set("damage-indicator.show-to", "OTHERS");
+            saveConfig();
+        }
+        // owner 29/11/2026 (later): ATTACKER of the same day meant "not the one hit" -> OTHERS
+        if ("ATTACKER".equalsIgnoreCase(c.getString("damage-indicator.show-to", ""))) {
+            c.set("damage-indicator.show-to", "OTHERS");
             saveConfig();
         }
         if (!c.contains("display.actionbar", true)) return;
