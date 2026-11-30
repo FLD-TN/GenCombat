@@ -37,6 +37,8 @@ newbie-lost-attack: '&#FFD166Bạn đã đánh người khác nên mất bảo v
 # Lần đầu đánh người / bước vào vùng sự kiện khi đang được bảo vệ: chỉ cảnh báo. %zone%
 newbie-warn-attack: '&#FF6B6B(!) Bạn đang được bảo vệ người mới. Đánh người khác lần nữa sẽ mất bảo vệ và bật PvP'
 newbie-warn-zone: '&#FF6B6B(!) %zone% &#FF6B6Blà vùng sự kiện. Bước vào lần nữa sẽ mất bảo vệ người mới và bật PvP'
+newbie-warn-raid: '&#FF6B6B(!) Bạn đang được bảo vệ người mới. Phá đồ của bang khác lần nữa sẽ mất bảo vệ và bật PvP'
+newbie-lost-raid: '&#FFD166Bạn đã đi raid bang khác nên mất bảo vệ người mới'
 newbie-lost-zone: '&#FFD166Bạn đã vào vùng sự kiện %zone% &#FFD166nên mất bảo vệ người mới'
 # Cùng IP đã có tài khoản nhận bảo vệ người mới
 newbie-ip-used: '&#BFC7D5IP này đã nhận bảo vệ người mới ở tài khoản khác nên tài khoản này không có'

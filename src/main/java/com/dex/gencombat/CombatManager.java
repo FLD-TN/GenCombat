@@ -59,6 +59,16 @@ public final class CombatManager implements CombatProvider {
     }
 
     @Override
+    public long newbieLeft(java.util.UUID player) {
+        return plugin.newbie().msLeft(player);
+    }
+
+    @Override
+    public boolean newbieRaid(Player p) {
+        return plugin.newbie().warnRaid(p);
+    }
+
+    @Override
     public boolean pvpAllowed(Player attacker, Player victim) {
         return plugin.listener().rulesBlock(attacker, victim) == null
                 && !plugin.newbie().protectedNow(attacker) && !plugin.newbie().protectedNow(victim);

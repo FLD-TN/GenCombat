@@ -105,7 +105,9 @@ combat-log:
 # Không đánh được người khác và không bị người khác đánh. Tự đánh người khác (lose-on-attack) hoặc /newbie off = mất bảo vệ.
 # Bảo vệ người mới: lần đầu vào server được bấy nhiêu phút online không ai đánh được.
 # Đánh người khác / bước vào vùng sự kiện (KOTH, Bang Hội Chiến, Cứ Điểm, Phòng Kho Báu): lần đầu chỉ cảnh báo
-# (cú đánh không gây sát thương, bị chặn lại ở mép vùng), lần sau mất bảo vệ. one-per-ip: mỗi IP chỉ 1 lần
+# (cú đánh không gây sát thương, bị chặn lại ở mép vùng), lần sau mất bảo vệ. one-per-ip: mỗi IP chỉ 1 lần.
+# Bang mà mọi thành viên còn bảo vệ (và có ít nhất 1 người đang online) thì cube không bị raid (GenCore);
+# người mới đi raid bang khác: lần đầu cảnh báo, lần sau mất bảo vệ
 newbie:
   enabled: true
   minutes: 30

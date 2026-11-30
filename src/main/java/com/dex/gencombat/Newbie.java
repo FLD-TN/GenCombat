@@ -46,6 +46,29 @@ public final class Newbie implements Listener {
         return l != null && l > 0;
     }
 
+    /** Protection left of anyone: online from memory, offline from data.yml. */
+    public long msLeft(UUID id) {
+        if (!enabled()) return 0;
+        Long l = left.get(id);
+        if (l != null) return Math.max(0, l);
+        if (Bukkit.getPlayer(id) != null) return 0;
+        return Math.max(0, data().getLong("newbie." + id, 0));
+    }
+
+    /** Raiding another clan while protected: warned the first time (true = stop), then the protection ends. */
+    private final java.util.Set<UUID> warnedRaid = new java.util.HashSet<>();
+
+    public boolean warnRaid(Player p) {
+        if (!protectedNow(p)) return false;
+        if (warnedRaid.add(p.getUniqueId())) {
+            plugin.send(p, "newbie-warn-raid");
+            p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.6f);
+            return true;
+        }
+        end(p, "newbie-lost-raid");
+        return false;
+    }
+
     public long msLeft(Player p) {
         Long l = left.get(p.getUniqueId());
         return l == null ? 0 : Math.max(0, l);
@@ -181,6 +204,7 @@ public final class Newbie implements Listener {
     public void end(Player p, String message, Object... ph) {
         warnedAttack.remove(p.getUniqueId());
         warnedZone.remove(p.getUniqueId());
+        warnedRaid.remove(p.getUniqueId());
         if (left.remove(p.getUniqueId()) == null) return;
         data().set("newbie." + p.getUniqueId(), 0);
         plugin.saveData();
