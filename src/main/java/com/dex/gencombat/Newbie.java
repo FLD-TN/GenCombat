@@ -14,7 +14,9 @@ import java.util.UUID;
 
 /**
  * New player protection: the first time a player joins they get {@code newbie.minutes} of online time where nobody
- * can hit them and they can hit nobody. Hitting someone (lose-on-attack) or /newbie off ends it. Time left in data.yml.
+ * can hit them. Owner 30/11/2026: one per IP ({@code newbie.one-per-ip}); hitting a player or stepping into an event
+ * zone is warned once (the hit does no damage, the step is pushed back), doing it again ends the protection. /newbie
+ * off ends it too. Time left in data.yml.
  */
 public final class Newbie implements Listener {
 
@@ -22,6 +24,9 @@ public final class Newbie implements Listener {
     /** online players with protection -> ms left */
     private final Map<UUID, Long> left = new HashMap<>();
     private final Map<UUID, Long> confirm = new HashMap<>();
+    /** Warned once (hit a player / event zone): when; the next time ends the protection. */
+    private final Map<UUID, Long> warnedAttack = new HashMap<>();
+    private final java.util.Set<UUID> warnedZone = new java.util.HashSet<>();
 
     public Newbie(GenCombatPlugin plugin) {
         this.plugin = plugin;
@@ -64,8 +69,22 @@ public final class Newbie implements Listener {
         if (!data().contains(key)) {
             // first time on the server (players who played before GenCombat get none)
             long ms = p.hasPlayedBefore() ? 0 : Math.max(0, plugin.getConfig().getLong("newbie.minutes", 30)) * 60_000L;
+            // one per IP (cracked server: a new name is free); a proxy without IP forwarding (loopback) is not counted
+            String ip = ipKey(p);
+            boolean ipUsed = false;
+            if (ms > 0 && ip != null && plugin.getConfig().getBoolean("newbie.one-per-ip", true)) {
+                if (data().contains("newbie-ips." + ip)) {
+                    ms = 0;
+                    ipUsed = true;
+                } else {
+                    data().set("newbie-ips." + ip, p.getUniqueId().toString());
+                }
+            }
             data().set(key, ms);
             plugin.saveData();
+            if (enabled() && ipUsed) {
+                Bukkit.getScheduler().runTaskLater(plugin, () -> plugin.send(p, "newbie-ip-used"), 40L);
+            }
             if (enabled() && ms > 0) {
                 Bukkit.getScheduler().runTaskLater(plugin, () -> plugin.send(p, "newbie-start", "minutes",
                         plugin.getConfig().getLong("newbie.minutes", 30)), 40L);
@@ -73,6 +92,65 @@ public final class Newbie implements Listener {
         }
         long ms = data().getLong(key, 0);
         if (ms > 0) left.put(p.getUniqueId(), ms);
+    }
+
+    /** IP as a data key, null when unknown or loopback (a proxy without IP forwarding). */
+    private static String ipKey(Player p) {
+        var addr = p.getAddress();
+        if (addr == null || addr.getAddress() == null || addr.getAddress().isLoopbackAddress()) return null;
+        return addr.getAddress().getHostAddress().replace('.', '_').replace(':', '_');
+    }
+
+    /**
+     * A protected player hits another player: the first time only a warning and no damage (true = cancel the hit);
+     * again (a second after the warning: one sweep hitting two players is one hit) ends the protection and the hit
+     * goes through.
+     */
+    public boolean warnAttack(Player p) {
+        long now = System.currentTimeMillis();
+        Long at = warnedAttack.get(p.getUniqueId());
+        if (at == null) {
+            warnedAttack.put(p.getUniqueId(), now);
+            plugin.send(p, "newbie-warn-attack");
+            p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.6f);
+            return true;
+        }
+        if (now - at < 1000) return true;
+        end(p, "newbie-lost-attack");
+        return false;
+    }
+
+    /**
+     * A protected player steps into an event zone (KOTH, Bang Hội Chiến, Cứ Điểm, Phòng Kho Báu): the first time he
+     * is kept out with a warning (true = cancel the move), again ends the protection.
+     */
+    public boolean warnZone(Player p, String zone) {
+        if (warnedZone.add(p.getUniqueId())) {
+            plugin.send(p, "newbie-warn-zone", "zone", zone);
+            p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.6f);
+            return true;
+        }
+        end(p, "newbie-lost-zone", "zone", zone);
+        return false;
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onMove(org.bukkit.event.player.PlayerMoveEvent event) {
+        if (event.getFrom().getBlockX() == event.getTo().getBlockX() && event.getFrom().getBlockY() == event.getTo().getBlockY()
+                && event.getFrom().getBlockZ() == event.getTo().getBlockZ()) return;
+        enterZone(event.getPlayer(), event.getFrom(), event.getTo(), event);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onTeleport(org.bukkit.event.player.PlayerTeleportEvent event) {
+        enterZone(event.getPlayer(), event.getFrom(), event.getTo(), event);
+    }
+
+    private void enterZone(Player p, org.bukkit.Location from, org.bukkit.Location to, org.bukkit.event.Cancellable event) {
+        if (to == null || !protectedNow(p)) return;
+        String zone = com.dex.gencore.api.GenMenuApi.eventZone(to);
+        if (zone == null || com.dex.gencore.api.GenMenuApi.eventZone(from) != null) return;
+        if (warnZone(p, zone)) event.setCancelled(true);
     }
 
     /** Saves the time left of a leaving player. */
@@ -100,11 +178,13 @@ public final class Newbie implements Listener {
         }
     }
 
-    public void end(Player p, String message) {
+    public void end(Player p, String message, Object... ph) {
+        warnedAttack.remove(p.getUniqueId());
+        warnedZone.remove(p.getUniqueId());
         if (left.remove(p.getUniqueId()) == null) return;
         data().set("newbie." + p.getUniqueId(), 0);
         plugin.saveData();
-        if (message != null) plugin.send(p, message);
+        if (message != null) plugin.send(p, message, ph);
     }
 
     /** Admin: give protection for minutes (0 = remove). */

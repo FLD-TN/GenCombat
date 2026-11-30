@@ -28,11 +28,17 @@ pvp-peace: '&#FF6B6B✘ Đang hoà bình, chưa PvP được'
 elytra-cooldown: '&#FF6B6BElytra đang hồi &7(còn %seconds% giây)'
 status-free: '&#7CFC9A✔ Bạn không combat'
 
-newbie-start: '&#7CFC9A✔ Bạn được bảo vệ người mới &f%minutes% phút&#7CFC9A: không ai đánh được bạn và bạn cũng không đánh được ai. &7(/newbie off để tắt sớm)'
+newbie-start: '&#7CFC9A✔ Bạn được bảo vệ người mới &f%minutes% phút&#7CFC9A: không ai đánh được bạn. Đánh người khác hoặc vào vùng sự kiện sẽ mất bảo vệ. &7(/newbie off để tắt sớm)'
 newbie-left: '&#7CFC9ABảo vệ người mới còn &f%time%'
 newbie-none: '&#BFC7D5Bạn không còn bảo vệ người mới'
 newbie-ended: '&#FFD166Bảo vệ người mới đã hết. Cẩn thận nhé'
 newbie-off: '&#FFD166Đã tắt bảo vệ người mới'
 newbie-lost-attack: '&#FFD166Bạn đã đánh người khác nên mất bảo vệ người mới'
+# Lần đầu đánh người / bước vào vùng sự kiện khi đang được bảo vệ: chỉ cảnh báo. %zone%
+newbie-warn-attack: '&#FF6B6B(!) Bạn đang được bảo vệ người mới. Đánh người khác lần nữa sẽ mất bảo vệ và bật PvP'
+newbie-warn-zone: '&#FF6B6B(!) %zone% &#FF6B6Blà vùng sự kiện. Bước vào lần nữa sẽ mất bảo vệ người mới và bật PvP'
+newbie-lost-zone: '&#FFD166Bạn đã vào vùng sự kiện %zone% &#FFD166nên mất bảo vệ người mới'
+# Cùng IP đã có tài khoản nhận bảo vệ người mới
+newbie-ip-used: '&#BFC7D5IP này đã nhận bảo vệ người mới ở tài khoản khác nên tài khoản này không có'
 newbie-target: '&#FF6B6B✘ Người này đang được bảo vệ người mới'
 newbie-confirm: '&#FFD166Gõ lại &f/newbie off &#FFD166trong 10 giây để tắt bảo vệ (không bật lại được)'

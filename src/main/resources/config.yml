@@ -103,10 +103,14 @@ combat-log:
 
 # Bảo vệ người mới: lần đầu vào game được bảo vệ PvP trong minutes phút (chỉ tính lúc online).
 # Không đánh được người khác và không bị người khác đánh. Tự đánh người khác (lose-on-attack) hoặc /newbie off = mất bảo vệ.
+# Bảo vệ người mới: lần đầu vào server được bấy nhiêu phút online không ai đánh được.
+# Đánh người khác / bước vào vùng sự kiện (KOTH, Bang Hội Chiến, Cứ Điểm, Phòng Kho Báu): lần đầu chỉ cảnh báo
+# (cú đánh không gây sát thương, bị chặn lại ở mép vùng), lần sau mất bảo vệ. one-per-ip: mỗi IP chỉ 1 lần
 newbie:
   enabled: true
   minutes: 30
   lose-on-attack: true
+  one-per-ip: true
 
 # Mob đánh cũng vào combat
 mob-tag: false

@@ -124,9 +124,8 @@ public final class CombatListener implements Listener {
             return;
         }
         if (plugin.newbie().protectedNow(attacker)) {
-            if (plugin.getConfig().getBoolean("newbie.lose-on-attack", true)) {
-                plugin.newbie().end(attacker, "newbie-lost-attack");
-            } else {
+            // owner 30/11/2026: the first hit is only a warning (no damage), the next one ends the protection
+            if (!plugin.getConfig().getBoolean("newbie.lose-on-attack", true) || plugin.newbie().warnAttack(attacker)) {
                 event.setCancelled(true);
                 return;
             }
