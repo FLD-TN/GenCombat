@@ -114,6 +114,16 @@ public final class CombatManager implements CombatProvider {
                 plugin.send(p, "no-flight");
             }
             if (pr.removeInvisibility()) p.removePotionEffect(PotionEffectType.INVISIBILITY);
+            // owner 01/12/2026: a menu / chest already open when the fight starts closes (no shop, sell, vault mid-fight)
+            if (pr.noMenus() && !p.hasPermission("gencombat.bypass")) {
+                var t = p.getOpenInventory().getTopInventory().getType();
+                if (t != org.bukkit.event.inventory.InventoryType.CRAFTING && t != org.bukkit.event.inventory.InventoryType.CREATIVE
+                        && t != org.bukkit.event.inventory.InventoryType.PLAYER) {
+                    org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> {
+                        if (p.isOnline() && inCombat(p)) p.closeInventory();
+                    });
+                }
+            }
             if (plugin.getConfig().getBoolean("display.glowing", false)) p.setGlowing(true);
         }
     }

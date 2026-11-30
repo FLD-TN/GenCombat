@@ -16,6 +16,8 @@
 #   no-elytra: cấm bay elytra. elytra-cooldown / potion-cooldown / item-cooldowns / blocked-items: như always
 #   no-flight, no-riptide, no-mount, remove-invisibility, no-block-place, no-block-break, no-containers
 #   gencore-menus: chặn shop, Goldshop, Soul Shop, bán, sửa, enchant, vault, Repair All, Recall của GenCore
+#   block-all-commands: true (mặc định) = chặn MỌI lệnh khi giao tranh (trừ /combat), bỏ qua commands.list
+#   no-menus: true (mặc định) = không mở được bất kỳ menu / rương nào khi giao tranh
 #   on-logout: thoát game khi đang combat
 #     kill: chết + rơi đồ tại chỗ (Pika). money-percent: mất % tiền (người giết nhận). drop-percent: rơi % số ô đồ
 #     (khi kill: false). commands: lệnh console (%player% %enemy%). broadcast: báo cả server.
@@ -42,6 +44,8 @@ profiles:
                fix, repair, sell, sellall, shop, genshop, ah, auctionhouse, trade, kit, kits, rtp, wild, hub, lobby,
                fly, gamemode, gm, god, vanish, v]
       teleport-block: [COMMAND]
+      block-all-commands: true
+      no-menus: true
       no-elytra: true
       elytra-cooldown: 0
       no-flight: true

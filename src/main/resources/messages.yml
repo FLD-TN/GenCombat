@@ -44,3 +44,5 @@ newbie-lost-zone: '&#FFD166Bạn đã vào vùng sự kiện %zone% &#FFD166nên
 newbie-ip-used: '&#BFC7D5IP này đã nhận bảo vệ người mới ở tài khoản khác nên tài khoản này không có'
 newbie-target: '&#FF6B6B✘ Người này đang được bảo vệ người mới'
 newbie-confirm: '&#FFD166Gõ lại &f/newbie off &#FFD166trong 10 giây để tắt bảo vệ (không bật lại được)'
+# Mở menu / rương khi đang giao tranh (profiles.yml no-menus). %seconds%
+blocked-menu: '&#FF6B6B✘ Không mở được menu khi đang giao tranh. Thử lại sau &f%seconds% giây'

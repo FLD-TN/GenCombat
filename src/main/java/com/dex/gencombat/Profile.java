@@ -26,7 +26,7 @@ public record Profile(String id, Always always, int tagSeconds, boolean whitelis
                       boolean noFlight, boolean noRiptide, boolean noMount, boolean removeInvisibility,
                       Map<Material, Integer> itemCooldowns, int combatPotionCooldown, Set<Material> blockedItems,
                       boolean noBlockPlace, boolean noBlockBreak, boolean noContainers, boolean gencoreMenus,
-                      Logout logout) {
+                      Logout logout, boolean blockAllCommands, boolean noMenus) {
 
     public enum PunishAt { QUIT, JOIN }
 
@@ -144,6 +144,8 @@ public record Profile(String id, Always always, int tagSeconds, boolean whitelis
                 cooldowns(s, c + "item-cooldowns"), Math.max(0, s.getInt(c + "potion-cooldown", 0)),
                 items(s, c + "blocked-items"), s.getBoolean(c + "no-block-place", false),
                 s.getBoolean(c + "no-block-break", false), s.getBoolean(c + "no-containers", false),
-                s.getBoolean(c + "gencore-menus", true), logout);
+                s.getBoolean(c + "gencore-menus", true), logout,
+                // owner 01/12/2026: in combat no command at all (only /combat) and no menu of any kind
+                s.getBoolean(c + "block-all-commands", true), s.getBoolean(c + "no-menus", true));
     }
 }

@@ -137,8 +137,7 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             listener.cleanup();
             newbie.saveAll();
-            dataDirty = true;
-            flushData();
+            saveData();
         }, 1200L, 1200L);
     }
 
@@ -294,19 +293,67 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
         return data;
     }
 
+    /** A save is already waiting (several changes in one second = one write). */
+    private boolean saveQueued;
+    private final java.util.concurrent.ExecutorService io = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "GenCombat-IO");
+        t.setDaemon(true);
+        return t;
+    });
+
+    /**
+     * Owner 01/12/2026 (lag): data.yml grows with every player (protection, IPs, logs); writing the whole file on the
+     * main thread at every join / combat log was costly. Now: changes within one second are written once, the text
+     * is built on the main thread and the file written on its own thread. Shutdown still writes at once.
+     */
     public void saveData() {
         dataDirty = true;
-        flushData();
+        if (saveQueued) return;
+        saveQueued = true;
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            saveQueued = false;
+            flushAsync();
+        }, 20L);
     }
 
-    private void flushData() {
+    private void flushAsync() {
         if (!dataDirty || data == null) return;
         dataDirty = false;
+        String text = data.saveToString();
+        File file = dataFile;
         try {
-            data.save(dataFile);
+            io.execute(() -> write(file, text));
+        } catch (java.util.concurrent.RejectedExecutionException ex) {
+            write(file, text);
+        }
+    }
+
+    private void write(File file, String text) {
+        try {
+            File tmp = new File(file.getParentFile(), file.getName() + ".tmp");
+            java.nio.file.Files.writeString(tmp.toPath(), text, java.nio.charset.StandardCharsets.UTF_8);
+            try {
+                java.nio.file.Files.move(tmp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            } catch (java.nio.file.AtomicMoveNotSupportedException ex) {
+                java.nio.file.Files.move(tmp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
         } catch (IOException ex) {
             getLogger().warning("Cannot save data.yml: " + ex.getMessage());
         }
+    }
+
+    /** Shutdown: waits for a write in progress, then writes now on this thread. */
+    private void flushData() {
+        io.shutdown();
+        try {
+            io.awaitTermination(10, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        }
+        if (!dataDirty || data == null) return;
+        dataDirty = false;
+        write(dataFile, data.saveToString());
     }
 
     // ------------------------------------------------------------------ messages

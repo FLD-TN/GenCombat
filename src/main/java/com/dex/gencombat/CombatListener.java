@@ -157,7 +157,7 @@ public final class CombatListener implements Listener {
         int colon = cmd.indexOf(':');
         if (colon >= 0) cmd = cmd.substring(colon + 1);
         if (cmd.isEmpty() || cmd.equals("combat") || cmd.equals("ct")) return;
-        if (profile(p).blocksCommand(cmd)) {
+        if (profile(p).blockAllCommands() || profile(p).blocksCommand(cmd)) {
             event.setCancelled(true);
             plugin.send(p, "blocked-command", "seconds", cm().secondsLeft(p));
         }
@@ -260,9 +260,16 @@ public final class CombatListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onOpen(InventoryOpenEvent event) {
-        if (!(event.getPlayer() instanceof Player p) || !cm().inCombat(p) || !profile(p).noContainers()) return;
+        if (!(event.getPlayer() instanceof Player p) || !cm().inCombat(p) || bypass(p)) return;
         InventoryType t = event.getInventory().getType();
         if (t == InventoryType.PLAYER || t == InventoryType.CRAFTING || t == InventoryType.CREATIVE) return;
+        // owner 01/12/2026: no menu at all in combat (main menu, shops, item menus, chests...)
+        if (profile(p).noMenus()) {
+            event.setCancelled(true);
+            plugin.send(p, "blocked-menu", "seconds", cm().secondsLeft(p));
+            return;
+        }
+        if (!profile(p).noContainers()) return;
         // menus of plugins (no block behind them) stay usable; GenCore menus follow gencore-menus
         if (event.getInventory().getLocation() == null && t != InventoryType.ENDER_CHEST) return;
         event.setCancelled(true);
