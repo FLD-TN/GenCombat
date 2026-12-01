@@ -23,7 +23,9 @@ import java.util.Set;
 public final class Areas {
 
     public enum Flag {
-        NO_PVP, NO_TAG, SAFE_ZONE, TAG_ON_ENTER;
+        NO_PVP, NO_TAG, SAFE_ZONE, TAG_ON_ENTER,
+        /** Owner 01/12/2026: PvP even in the peace phase (GenEvents zones: only while the event runs there). */
+        IGNORE_PEACE;
 
         static Flag of(String s) {
             try {
@@ -283,12 +285,23 @@ public final class Areas {
             }
             ConfigurationSection ge = hooks.getConfigurationSection("genevents");
             if (ge != null && plugin.events() != null) {
-                for (String type : ge.getKeys(false)) {
+                // types of the server file + the jar's (KOTH ignore-peace added 01/12/2026 reaches old configs;
+                // flags: [] on the server turns it off)
+                java.util.Set<String> types = new java.util.LinkedHashSet<>(ge.getKeys(false));
+                var defaults = plugin.getConfig().getDefaults();
+                ConfigurationSection dge = defaults == null ? null : defaults.getConfigurationSection("hooks.genevents");
+                if (dge != null) types.addAll(dge.getKeys(false));
+                for (String type : types) {
                     String zone = plugin.events().zoneAt(l, type);
                     if (zone == null) continue;
                     ConfigurationSection z = ge.getConfigurationSection(type);
-                    return new Area(orWorld(z == null ? "" : z.getString("profile", ""), l),
-                            flags(z == null ? List.of() : z.getStringList("flags")), "GenEvents " + type + " " + zone);
+                    Set<Flag> fl = flags(z == null ? List.of() : z.getStringList("flags"));
+                    if (fl.contains(Flag.IGNORE_PEACE) && !plugin.events().running(zone)) {
+                        fl = fl.isEmpty() ? fl : EnumSet.copyOf(fl);
+                        fl.remove(Flag.IGNORE_PEACE);
+                    }
+                    return new Area(orWorld(z == null ? "" : z.getString("profile", ""), l), fl,
+                            "GenEvents " + type + " " + zone);
                 }
             }
         }

@@ -20,4 +20,14 @@ final class EventsHook {
             return null;
         }
     }
+
+    /** An event is running on this zone (KOTH, Bang Hội Chiến...). */
+    boolean running(String zoneId) {
+        try {
+            var p = (com.dex.genevents.GenEventsPlugin) Bukkit.getPluginManager().getPlugin("GenEvents");
+            return p != null && p.isEnabled() && p.events().running().containsKey(zoneId);
+        } catch (LinkageError | ClassCastException ex) {
+            return false;
+        }
+    }
 }

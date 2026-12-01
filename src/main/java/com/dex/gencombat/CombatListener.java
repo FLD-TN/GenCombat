@@ -106,7 +106,9 @@ public final class CombatListener implements Listener {
         Areas.Area aa = plugin.areas().at(attacker.getLocation());
         if (va.has(Areas.Flag.NO_PVP) || aa.has(Areas.Flag.NO_PVP)) return "pvp-zone";
         if (!va.profile().always().pvp() || !aa.profile().always().pvp()) return "pvp-zone";
-        if (plugin.getConfig().getBoolean("season-pvp", true)
+        // owner 01/12/2026: both inside a running KOTH (flag ignore-peace): the peace phase does not stop the fight
+        boolean ignorePeace = va.has(Areas.Flag.IGNORE_PEACE) && aa.has(Areas.Flag.IGNORE_PEACE);
+        if (plugin.getConfig().getBoolean("season-pvp", true) && !ignorePeace
                 && !GenMenuApi.seasonAllowsPvp(victim.getWorld().getName())) return "pvp-peace";
         return null;
     }

@@ -7,7 +7,8 @@ worlds:
   Outpost2: outpost
 
 # Vùng có sẵn của plugin khác. flags: no-pvp (không đánh nhau), no-tag (không vào combat), safe-zone (người đang
-# combat không vào được), tag-on-enter (bước vào là combat). profile: hồ sơ dùng trong vùng ('' = theo world).
+# combat không vào được), tag-on-enter (bước vào là combat), ignore-peace (vẫn PvP trong pha hoà bình; vùng GenEvents:
+# chỉ khi sự kiện đang diễn ra ở vùng đó, cả 2 người phải đứng trong vùng). profile: hồ sơ dùng trong vùng ('' = theo world).
 hooks:
   # Spawn của GenCore: không PvP (đứng trong spawn cũng không đánh ra ngoài được)
   gencore-spawn:
@@ -35,6 +36,10 @@ hooks:
   genevents:
     WARZONE:
       flags: [tag-on-enter]
+      profile: ''
+    # KOTH đang diễn ra: đánh được cả ngày hoà bình (chủ server 01/12/2026)
+    KOTH:
+      flags: [ignore-peace]
       profile: ''
 
 # Mùa GenPvP (GenCore): ở world base chỉ PvP được trong pha PvP (Peace / hết mùa = không PvP)
