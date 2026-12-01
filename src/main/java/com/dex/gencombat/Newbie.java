@@ -24,8 +24,8 @@ public final class Newbie implements Listener {
     /** online players with protection -> ms left */
     private final Map<UUID, Long> left = new HashMap<>();
     private final Map<UUID, Long> confirm = new HashMap<>();
-    /** Warned once (hit a player / event zone): when; the next time ends the protection. */
-    private final Map<UUID, Long> warnedAttack = new HashMap<>();
+    /** When the "protected, /newbie off to fight" line was last sent (hits come many per second). */
+    private final Map<UUID, Long> attackNoticeAt = new HashMap<>();
     private final java.util.Set<UUID> warnedZone = new java.util.HashSet<>();
 
     public Newbie(GenCombatPlugin plugin) {
@@ -125,22 +125,17 @@ public final class Newbie implements Listener {
     }
 
     /**
-     * A protected player hits another player: the first time only a warning and no damage (true = cancel the hit);
-     * again (a second after the warning: one sweep hitting two players is one hit) ends the protection and the hit
-     * goes through.
+     * Owner 01/12/2026: a protected player hitting another player never loses the protection (no misclick): the hit
+     * is cancelled and he is told how long is left and that /newbie off ends it (at most every 3 seconds).
      */
-    public boolean warnAttack(Player p) {
+    public void blockedAttack(Player p) {
         long now = System.currentTimeMillis();
-        Long at = warnedAttack.get(p.getUniqueId());
-        if (at == null) {
-            warnedAttack.put(p.getUniqueId(), now);
-            plugin.send(p, "newbie-warn-attack");
-            p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.6f);
-            return true;
-        }
-        if (now - at < 1000) return true;
-        end(p, "newbie-lost-attack");
-        return false;
+        Long at = attackNoticeAt.get(p.getUniqueId());
+        if (at != null && now - at < 3000) return;
+        attackNoticeAt.put(p.getUniqueId(), now);
+        long ms = msLeft(p);
+        plugin.send(p, "newbie-attack-blocked", "minutes", Math.max(1, (ms + 59_999) / 60_000), "time", time(ms));
+        p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.6f);
     }
 
     /**
@@ -202,7 +197,7 @@ public final class Newbie implements Listener {
     }
 
     public void end(Player p, String message, Object... ph) {
-        warnedAttack.remove(p.getUniqueId());
+        attackNoticeAt.remove(p.getUniqueId());
         warnedZone.remove(p.getUniqueId());
         warnedRaid.remove(p.getUniqueId());
         if (left.remove(p.getUniqueId()) == null) return;

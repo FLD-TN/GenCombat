@@ -210,7 +210,8 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
             "tagged", java.util.List.of("&#FF6B6B(!) Bạn đang combat &f%seconds% giây&#FF6B6B. Thoát game lúc này = chết, rơi đồ"),
             "actionbar", java.util.List.of("&#FF6B6BCombat &f%seconds% giây &8- &7%enemy%"),
             "actionbar-no-enemy", java.util.List.of("&#FF6B6BCombat &f%seconds% giây"),
-            "bossbar", java.util.List.of("&cCombat &f%seconds%s"));
+            "bossbar", java.util.List.of("&cCombat &f%seconds%s"),
+            "newbie-start", java.util.List.of("&#7CFC9A✔ Bạn được bảo vệ người mới &f%minutes% phút&#7CFC9A: không ai đánh được bạn. Đánh người khác hoặc vào vùng sự kiện sẽ mất bảo vệ. &7(/newbie off để tắt sớm)"));
     private static final java.util.Map<String, java.util.List<Object>> OLD_CONFIG = java.util.Map.of(
             "display.bossbar", java.util.List.of(false));
 

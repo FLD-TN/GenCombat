@@ -28,14 +28,14 @@ pvp-peace: '&#FF6B6B✘ Đang hoà bình, chưa PvP được'
 elytra-cooldown: '&#FF6B6BElytra đang hồi &7(còn %seconds% giây)'
 status-free: '&#7CFC9A✔ Bạn không combat'
 
-newbie-start: '&#7CFC9A✔ Bạn được bảo vệ người mới &f%minutes% phút&#7CFC9A: không ai đánh được bạn. Đánh người khác hoặc vào vùng sự kiện sẽ mất bảo vệ. &7(/newbie off để tắt sớm)'
+newbie-start: '&#7CFC9A✔ Bạn được bảo vệ người mới &f%minutes% phút&#7CFC9A: không ai đánh được bạn. Bạn cũng không đánh được ai; vào vùng sự kiện sẽ mất bảo vệ. &7(/newbie off để tắt sớm)'
 newbie-left: '&#7CFC9ABảo vệ người mới còn &f%time%'
 newbie-none: '&#BFC7D5Bạn không còn bảo vệ người mới'
 newbie-ended: '&#FFD166Bảo vệ người mới đã hết. Cẩn thận nhé'
 newbie-off: '&#FFD166Đã tắt bảo vệ người mới'
-newbie-lost-attack: '&#FFD166Bạn đã đánh người khác nên mất bảo vệ người mới'
-# Lần đầu đánh người / bước vào vùng sự kiện khi đang được bảo vệ: chỉ cảnh báo. %zone%
-newbie-warn-attack: '&#FF6B6B(!) Bạn đang được bảo vệ người mới. Đánh người khác lần nữa sẽ mất bảo vệ và bật PvP'
+# Đánh người khác khi đang được bảo vệ: bị chặn, không mất bảo vệ. %minutes% (làm tròn lên) %time% (x phút y giây)
+newbie-attack-blocked: '&#FF6B6B(!) Bạn đang được bảo vệ khỏi PvP trong &f%minutes% phút&#FF6B6B, nếu muốn tắt hãy dùng lệnh &f/newbie off'
+# Lần đầu bước vào vùng sự kiện / raid khi đang được bảo vệ: chỉ cảnh báo. %zone%
 newbie-warn-zone: '&#FF6B6B(!) %zone% &#FF6B6Blà vùng sự kiện. Bước vào lần nữa sẽ mất bảo vệ người mới và bật PvP'
 newbie-warn-raid: '&#FF6B6B(!) Bạn đang được bảo vệ người mới. Phá đồ của bang khác lần nữa sẽ mất bảo vệ và bật PvP'
 newbie-lost-raid: '&#FFD166Bạn đã đi raid bang khác nên mất bảo vệ người mới'
