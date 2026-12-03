@@ -26,13 +26,13 @@ public record Profile(String id, Always always, int tagSeconds, boolean whitelis
                       boolean noFlight, boolean noRiptide, boolean noMount, boolean removeInvisibility,
                       Map<Material, Integer> itemCooldowns, int combatPotionCooldown, Set<Material> blockedItems,
                       boolean noBlockPlace, boolean noBlockBreak, boolean noContainers, boolean gencoreMenus,
-                      Logout logout, boolean blockAllCommands, boolean noMenus) {
+                      Logout logout, boolean blockAllCommands, boolean noMenus, int combatLungeCooldown) {
 
     public enum PunishAt { QUIT, JOIN }
 
     /** Rules that always apply where this profile is used. */
     public record Always(boolean pvp, Map<Material, Integer> itemCooldowns, int potionCooldown, int elytraCooldown,
-                         Set<Material> blockedItems) {
+                         Set<Material> blockedItems, int lungeCooldown) {
     }
 
     public record Logout(boolean kill, double moneyPercent, double dropPercent, List<String> commands,
@@ -114,7 +114,7 @@ public record Profile(String id, Always always, int tagSeconds, boolean whitelis
     private static Profile parse(String id, ConfigurationSection s) {
         Always always = new Always(s.getBoolean("always.pvp", true), cooldowns(s, "always.item-cooldowns"),
                 Math.max(0, s.getInt("always.potion-cooldown", 0)), Math.max(0, s.getInt("always.elytra-cooldown", 0)),
-                items(s, "always.blocked-items"));
+                items(s, "always.blocked-items"), Math.max(0, s.getInt("always.lunge-cooldown", 0)));
         String c = "combat.";
         Set<String> cmds = new HashSet<>();
         for (String x : s.getStringList(c + "commands.list")) cmds.add(x.toLowerCase(Locale.ROOT).replace("/", "").trim());
@@ -146,6 +146,7 @@ public record Profile(String id, Always always, int tagSeconds, boolean whitelis
                 s.getBoolean(c + "no-block-break", false), s.getBoolean(c + "no-containers", false),
                 s.getBoolean(c + "gencore-menus", true), logout,
                 // owner 01/12/2026: in combat no command at all (only /combat) and no menu of any kind
-                s.getBoolean(c + "block-all-commands", true), s.getBoolean(c + "no-menus", true));
+                s.getBoolean(c + "block-all-commands", true), s.getBoolean(c + "no-menus", true),
+                Math.max(0, s.getInt(c + "lunge-cooldown", 0)));
     }
 }

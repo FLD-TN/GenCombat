@@ -7,6 +7,7 @@
 #   item-cooldowns: hồi chiêu item (giây), vd FIREWORK_ROCKET: 30
 #   potion-cooldown: mọi loại thuốc (uống / ném) chung 1 hồi chiêu (giây, 0 = tắt)
 #   elytra-cooldown: bay elytra xong phải đợi bấy nhiêu giây mới bay lại (0 = tắt)
+#   lunge-cooldown: hồi cú lao tới của spear Lunge (giây, 0 = tắt). Đang hồi vẫn đâm bình thường, chỉ không lao tới
 #   blocked-items: không dùng được
 # combat: thêm khi đang combat (số lớn hơn được dùng khi trùng với always)
 #   tag-seconds: giây combat (đánh / bị đánh lại thì tính lại từ đầu)
@@ -35,6 +36,7 @@ profiles:
       # Pika: thuốc 2 phút (09/2026 còn 50 giây)
       potion-cooldown: 120
       elytra-cooldown: 0
+      lunge-cooldown: 5
       blocked-items: []
     combat:
       tag-seconds: 15
@@ -55,6 +57,7 @@ profiles:
       item-cooldowns:
         ENDER_PEARL: 15
       potion-cooldown: 0
+      lunge-cooldown: 0
       blocked-items: []
       no-block-place: false
       no-block-break: false

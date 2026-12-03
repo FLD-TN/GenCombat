@@ -110,6 +110,8 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
         pm.registerEvents(newbie, this);
         pm.registerEvents(this, this);
         pm.registerEvents(new DamageIndicators(this), this);
+        SpearLunge lunge = new SpearLunge(this);
+        pm.registerEvents(lunge, this);
         combat.register();
 
         Commands cmds = new Commands(this);
@@ -136,6 +138,7 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTaskTimer(this, safeZones::tick, 10L, 10L);
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             listener.cleanup();
+            lunge.cleanup();
             newbie.saveAll();
             saveData();
         }, 1200L, 1200L);

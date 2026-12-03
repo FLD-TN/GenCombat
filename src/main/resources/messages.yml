@@ -26,6 +26,8 @@ pvp-zone: '&#FF6B6B✘ Không PvP ở đây'
 pvp-peace: '&#FF6B6B✘ Đang hoà bình, chưa PvP được'
 # %seconds%
 elytra-cooldown: '&#FF6B6BElytra đang hồi &7(còn %seconds% giây)'
+# Đâm spear Lunge khi cú lao tới đang hồi (vẫn đâm, không lao). %seconds%
+lunge-cooldown: '&#FF6B6B✘ Lunge đang hồi. Thử lại sau &f%seconds% giây'
 status-free: '&#7CFC9A✔ Bạn không combat'
 
 newbie-start: '&#7CFC9A✔ Bạn được bảo vệ người mới &f%minutes% phút&#7CFC9A: không ai đánh được bạn. Bạn cũng không đánh được ai; vào vùng sự kiện sẽ mất bảo vệ. &7(/newbie off để tắt sớm)'

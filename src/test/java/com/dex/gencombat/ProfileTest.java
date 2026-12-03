@@ -76,6 +76,16 @@ class ProfileTest {
     }
 
     @Test
+    void lungeCooldownFromTheJarWhenTheServerFileHasNone() throws Exception {
+        String bundled = BUNDLED.replace("      potion-cooldown: 120\n", "      potion-cooldown: 120\n      lunge-cooldown: 5\n");
+        var server = yaml("profiles:\n  default:\n    always:\n      pvp: true\n  outpost:\n    extends: default\n");
+        Map<String, Profile> p = Profile.load(server, yaml(bundled), Logger.getAnonymousLogger());
+        assertEquals(5, p.get("default").always().lungeCooldown());
+        assertEquals(5, p.get("outpost").always().lungeCooldown());
+        assertEquals(0, p.get("default").combatLungeCooldown());
+    }
+
+    @Test
     void whitelistMode() throws Exception {
         var server = yaml("profiles:\n  default:\n    combat:\n      commands:\n        mode: WHITELIST\n        list: [msg]\n");
         Profile d = Profile.load(server, yaml(BUNDLED), Logger.getAnonymousLogger()).get("default");
