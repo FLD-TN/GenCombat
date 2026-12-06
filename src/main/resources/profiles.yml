@@ -33,8 +33,8 @@ profiles:
         FIREWORK_ROCKET: 30
         ENCHANTED_GOLDEN_APPLE: 180
         WIND_CHARGE: 5
-      # Pika: thuốc 2 phút (09/2026 còn 50 giây)
-      potion-cooldown: 120
+      # Pika: thuốc 2 phút (09/2026 còn 50 giây); chủ server 06/12/2026: 60 giây
+      potion-cooldown: 60
       elytra-cooldown: 0
       lunge-cooldown: 5
       blocked-items: []

@@ -209,10 +209,38 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
         }
     }
 
+    /**
+     * Owner 06/12/2026: potion cooldown 120 -> 60 seconds. Once: a profiles.yml still holding the old 120 in the
+     * default profile is changed to 60 (copy kept as profiles.yml.bak-potion-120); a value set by hand stays.
+     */
+    private void potionCooldown60() {
+        if (data == null || data.getBoolean("migrated.potion-cooldown-60", false)) return;
+        File pf = new File(getDataFolder(), "profiles.yml");
+        if (pf.exists()) {
+            YamlConfiguration p = YamlConfiguration.loadConfiguration(pf);
+            String path = "profiles.default.always.potion-cooldown";
+            if (p.getInt(path, -1) == 120) {
+                try {
+                    java.nio.file.Files.copy(pf.toPath(), new File(getDataFolder(), "profiles.yml.bak-potion-120").toPath(),
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    p.set(path, 60);
+                    p.save(pf);
+                    getLogger().info("profiles.yml: potion-cooldown 120 -> 60 (default profile)");
+                } catch (IOException ex) {
+                    getLogger().warning("Cannot update profiles.yml potion-cooldown: " + ex.getMessage());
+                    return;
+                }
+            }
+        }
+        data.set("migrated.potion-cooldown-60", true);
+        saveData();
+    }
+
     public void reloadAll() {
         reloadConfig();
         YamlConfiguration bundledCfg = bundled("config.yml");
         if (bundledCfg != null) getConfig().setDefaults(bundledCfg);
+        potionCooldown60();
         profiles = Profile.load(YamlConfiguration.loadConfiguration(new File(getDataFolder(), "profiles.yml")),
                 bundled("profiles.yml"), getLogger());
         messages = YamlConfiguration.loadConfiguration(new File(getDataFolder(), "messages.yml"));
