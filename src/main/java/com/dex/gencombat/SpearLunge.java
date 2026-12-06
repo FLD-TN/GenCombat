@@ -3,6 +3,7 @@ package com.dex.gencombat;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
@@ -11,12 +12,11 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerAnimationEvent;
 import org.bukkit.event.player.PlayerAnimationType;
+import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.event.player.PlayerVelocityEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
 
@@ -28,21 +28,18 @@ import java.util.UUID;
  * Cooldown of the spear's Lunge dash (owner 03/12/2026: 5 seconds; the jab itself always works, only the dash is
  * taken away while it cools down). profiles.yml {@code always.lunge-cooldown} / {@code combat.lunge-cooldown}.
  * <p>
- * Vanilla 1.21.11 lunge = enchantment effect post_piercing_attack / apply_impulse: it adds the push to the player's
- * motion and marks it to be sent like knockback, so the server sends it in a {@link PlayerVelocityEvent} the same
- * tick as the jab. That event, right after a jab with a Lunge spear and pointing where the player looks, is the dash:
- * cancelled while cooling down (the client never gets the push), otherwise it starts the cooldown.
+ * Vanilla 1.21.11 lunge is client-predicted on spear jab, so cancelling server-side velocity alone does not stop the
+ * client from lunging forward. Instead, we track the jab tick directly: the first jab starts the cooldown, and any
+ * jab while cooling down notifies the player in chat and, 1 tick later, snaps them back to their jab position and
+ * clears horizontal velocity so they cannot dash forward.
  */
 public final class SpearLunge implements Listener {
 
-    /** Lunge level 1 push (lunge.json magnitude base / per level). */
-    private static final double PUSH_PER_LEVEL = 0.458;
-
     private final GenCombatPlugin plugin;
-    /** player -> server tick of their last left click / hit */
-    private final Map<UUID, Integer> jab = new HashMap<>();
-    /** player -> server tick they were last hurt (that knockback is not a lunge) */
-    private final Map<UUID, Integer> hurt = new HashMap<>();
+    /** player -> server tick of their last processed jab (deduplicates swing + interact + hit on the same tick) */
+    private final Map<UUID, Integer> lastJabTick = new HashMap<>();
+    /** player -> server tick of their last item drop (ARM_SWING also fires on drop) */
+    private final Map<UUID, Integer> lastDropTick = new HashMap<>();
     /** player -> when the next lunge may dash (ms) */
     private final Map<UUID, Long> ready = new HashMap<>();
     private Enchantment lunge;
@@ -63,69 +60,65 @@ public final class SpearLunge implements Listener {
         return hand.isEmpty() ? 0 : hand.getEnchantmentLevel(lunge);
     }
 
-    private void markJab(Player p) {
-        if (level(p) > 0) jab.put(p.getUniqueId(), Bukkit.getCurrentTick());
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onSwing(PlayerAnimationEvent event) {
-        if (event.getAnimationType() == PlayerAnimationType.ARM_SWING) markJab(event.getPlayer());
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onLeftClick(PlayerInteractEvent event) {
-        if (event.getAction() == Action.LEFT_CLICK_AIR || event.getAction() == Action.LEFT_CLICK_BLOCK) markJab(event.getPlayer());
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onHit(EntityDamageByEntityEvent event) {
-        if (event.getDamager() instanceof Player p) markJab(p);
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onHurt(EntityDamageEvent event) {
-        if (event.getEntity() instanceof Player p) hurt.put(p.getUniqueId(), Bukkit.getCurrentTick());
-    }
-
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onVelocity(PlayerVelocityEvent event) {
-        Player p = event.getPlayer();
+    private void handleJab(Player p) {
         UUID id = p.getUniqueId();
         int now = Bukkit.getCurrentTick();
-        Integer j = jab.get(id);
-        if (j == null || now - j > 1) return;
-        Integer h = hurt.get(id);
-        if (h != null && now - h <= 1) return;
-        int level = level(p);
-        if (level <= 0 || p.isInsideVehicle() || p.isGliding() || p.isInWater()) return;
-        // the push goes where the player looks, flat (coordinate_scale 1 0 1)
-        Vector look = p.getLocation().getDirection().setY(0);
-        double flat = look.length();
-        if (flat < 0.05) return;
-        look.multiply(1 / flat);
-        Vector v = event.getVelocity();
-        double along = v.getX() * look.getX() + v.getZ() * look.getZ();
-        if (along < PUSH_PER_LEVEL * level * flat * 0.5) return;
+        Integer drop = lastDropTick.get(id);
+        if (drop != null && drop == now) return;
+        Integer prev = lastJabTick.get(id);
+        if (prev != null && prev == now) return;
+        if (level(p) <= 0 || p.isInsideVehicle() || p.isGliding() || p.isInWater()) return;
 
         Profile pr = plugin.areas().at(p.getLocation()).profile();
         int seconds = Math.max(pr.always().lungeCooldown(), plugin.combat().inCombat(p) ? pr.combatLungeCooldown() : 0);
         if (seconds <= 0) return;
+
+        lastJabTick.put(id, now);
         long t = System.currentTimeMillis();
         Long r = ready.get(id);
         if (r != null && r > t) {
-            event.setCancelled(true);
-            plugin.actionbar(p, "lunge-cooldown", "seconds", (r - t + 999) / 1000);
+            plugin.send(p, "lunge-cooldown", "seconds", (r - t + 999) / 1000);
+            Location origin = p.getLocation().clone();
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (!p.isOnline() || p.isDead()) return;
+                Location back = origin.clone();
+                Location cur = p.getLocation();
+                back.setYaw(cur.getYaw());
+                back.setPitch(cur.getPitch());
+                p.teleport(back);
+                Vector v = p.getVelocity();
+                p.setVelocity(new Vector(0, Math.min(0, v.getY()), 0));
+            }, 1L);
             return;
         }
-        jab.remove(id);
         ready.put(id, t + seconds * 1000L);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onDrop(PlayerDropItemEvent event) {
+        lastDropTick.put(event.getPlayer().getUniqueId(), Bukkit.getCurrentTick());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onSwing(PlayerAnimationEvent event) {
+        if (event.getAnimationType() == PlayerAnimationType.ARM_SWING) handleJab(event.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onLeftClick(PlayerInteractEvent event) {
+        if (event.getAction() == Action.LEFT_CLICK_AIR || event.getAction() == Action.LEFT_CLICK_BLOCK) handleJab(event.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onHit(EntityDamageByEntityEvent event) {
+        if (event.getDamager() instanceof Player p) handleJab(p);
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
-        jab.remove(id);
-        hurt.remove(id);
+        lastJabTick.remove(id);
+        lastDropTick.remove(id);
         // ready stays: quitting does not skip the cooldown (cleared in cleanup once over)
     }
 

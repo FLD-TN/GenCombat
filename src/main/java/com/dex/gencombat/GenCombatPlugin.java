@@ -56,6 +56,8 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
     private SafeZones safeZones;
     private CombatLog combatLog;
     private Newbie newbie;
+    private PvpToggle pvpToggle;
+    private AfkSpawn afkSpawn;
     private EventsHook events;
     private Placeholders placeholders;
 
@@ -101,6 +103,9 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
         safeZones = new SafeZones(this);
         combatLog = new CombatLog(this);
         newbie = new Newbie(this);
+        pvpToggle = new PvpToggle(this);
+        pvpToggle.setActive(true);
+        afkSpawn = new AfkSpawn(this);
         reloadAll();
 
         var pm = getServer().getPluginManager();
@@ -108,14 +113,17 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
         pm.registerEvents(safeZones, this);
         pm.registerEvents(combatLog, this);
         pm.registerEvents(newbie, this);
+        pm.registerEvents(pvpToggle, this);
+        pm.registerEvents(afkSpawn, this);
         pm.registerEvents(this, this);
         pm.registerEvents(new DamageIndicators(this), this);
         SpearLunge lunge = new SpearLunge(this);
         pm.registerEvents(lunge, this);
         combat.register();
+        com.dex.gencore.api.GenMenuApi.addIncomeBoost(p -> pvpToggle.incomeMultiplier(p));
 
         Commands cmds = new Commands(this);
-        for (String c : List.of("combat", "newbie", "gencombat")) {
+        for (String c : List.of("combat", "newbie", "pvp", "gencombat")) {
             PluginCommand pc = getCommand(c);
             if (pc != null) {
                 pc.setExecutor(cmds);
@@ -127,11 +135,15 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
             placeholders.register();
         }
         // players online after /reload
-        for (Player p : Bukkit.getOnlinePlayers()) newbie.load(p);
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            newbie.load(p);
+            pvpToggle.load(p);
+        }
 
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             combat.tick();
             newbie.tick();
+            afkSpawn.tick();
             if (placeholders != null) placeholders.refresh();
         }, 20L, 20L);
         Bukkit.getScheduler().runTaskTimer(this, combat::display, 2L, 2L);
@@ -139,6 +151,7 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             listener.cleanup();
             lunge.cleanup();
+            pvpToggle.cleanup();
             newbie.saveAll();
             saveData();
         }, 1200L, 1200L);
@@ -146,6 +159,7 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (pvpToggle != null) pvpToggle.setActive(false);
         if (combat != null) combat.unregister();
         if (combatLog != null) combatLog.shutdown();
         if (newbie != null) newbie.saveAll();
@@ -289,6 +303,10 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
         return newbie;
     }
 
+    public PvpToggle pvpToggle() {
+        return pvpToggle;
+    }
+
     EventsHook events() {
         return events;
     }
@@ -363,7 +381,7 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
     // ------------------------------------------------------------------ messages
 
     public String message(String key, Object... ph) {
-        String m = messages.getString(key, "");
+        String m = messages.getString(key);
         return m == null ? "" : Text.fill(m, ph);
     }
 

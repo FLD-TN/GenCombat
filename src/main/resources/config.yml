@@ -42,7 +42,7 @@ hooks:
       flags: [ignore-peace]
       profile: ''
 
-# Mùa GenPvP (GenCore): ở world base chỉ PvP được trong pha PvP (Peace / hết mùa = không PvP)
+# Mùa GenPvP (GenCore): ở world base theo pha của tuần (season.yml peace-pvp: hoà bình vẫn PvP; hết mùa = không PvP)
 season-pvp: true
 
 # Hiển thị khi đang combat
@@ -120,3 +120,22 @@ newbie:
 
 # Mob đánh cũng vào combat
 mob-tag: false
+
+# Bật / tắt PvP cá nhân (/pvp on | /pvp off)
+# Chỉ dùng được tại spawn thuộc các world trong allowed-worlds, không dùng được khi đang combat.
+# Khi tắt PvP: không đánh / bị đánh, không đi raid, không vào vùng GenEvents, bán drops từ Generators còn 15%.
+pvp-toggle:
+  enabled: true
+  cooldown-seconds: 60
+  require-spawn: true
+  allowed-worlds: ['Main']
+  drop-sell-multiplier: 0.15
+
+# Người đang tắt PvP đứng AFK quá minutes phút thì về /spawn (06/12/2026); đang bật PvP thì không sao (only-pvp-off).
+# AFK = chưa đi xa quá radius-blocks, hoặc bị nước / piston đẩy đi mà không xoay camera (bể AFK vẫn tính là AFK).
+afk-spawn:
+  enabled: true
+  only-pvp-off: true
+  minutes: 30
+  radius-blocks: 2.0
+  command: 'spawn'

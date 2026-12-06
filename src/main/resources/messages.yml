@@ -48,3 +48,23 @@ newbie-target: '&#FF6B6B✘ Người này đang được bảo vệ người m�
 newbie-confirm: '&#FFD166Gõ lại &f/newbie off &#FFD166trong 10 giây để tắt bảo vệ (không bật lại được)'
 # Mở menu / rương khi đang giao tranh (profiles.yml no-menus). %seconds%
 blocked-menu: '&#FF6B6B✘ Không mở được menu khi đang giao tranh. Thử lại sau &f%seconds% giây'
+
+# /pvp on | /pvp off
+pvp-usage: '&#FFD166Dùng: &f/pvp on &7hoặc &f/pvp off'
+pvp-feature-disabled: '&#FF6B6B✘ Tính năng /pvp hiện đang tắt'
+pvp-status-on: '&#7CFC9A✔ Trạng thái PvP của bạn đang: &aBẬT &7(dùng &f/pvp off &7tại spawn để tắt)'
+pvp-status-off: '&#FFD166(!) Trạng thái PvP của bạn đang: &cTẮT &7(bán drops còn &f%percent%%&7, dùng &f/pvp on &7tại spawn để bật)'
+pvp-in-combat: '&#FF6B6B✘ Không thể dùng /pvp khi đang giao tranh! Thử lại sau &f%seconds% giây'
+pvp-wrong-world: '&#FF6B6B✘ Chỉ có thể dùng lệnh /pvp tại world chính'
+pvp-need-spawn: '&#FF6B6B✘ Chỉ có thể dùng lệnh /pvp khi đang đứng ở /spawn'
+pvp-cooldown: '&#FF6B6B✘ Vui lòng đợi &f%seconds% giây &7nữa mới có thể đổi trạng thái PvP'
+pvp-already-on: '&#FFD166(!) PvP của bạn đang bật sẵn rồi'
+pvp-already-off: '&#FFD166(!) PvP của bạn đang tắt sẵn rồi'
+pvp-turned-on: '&#7CFC9A✔ Đã &aBẬT PvP&7. Bạn có thể đánh nhau, đi raid và bán drops đủ &f100% giá'
+pvp-turned-off: '&#FFD166✔ Đã &cTẮT PvP&7. Không thể đánh nhau, đi raid, vào vùng sự kiện; bán drops còn &f%percent%% giá. AFK quá 30 phút sẽ về spawn'
+pvp-attack-blocked: '&#FF6B6B✘ Bạn đang tắt PvP! Dùng &f/pvp on &7tại spawn để chiến đấu'
+pvp-target-off: '&#FF6B6B✘ Người chơi này đang tắt PvP'
+pvp-raid-blocked: '&#FF6B6B✘ Không thể đi raid khi đang tắt PvP! Dùng &f/pvp on &7tại spawn để bật lại'
+pvp-zone-blocked: '&#FF6B6B✘ Không thể vào vùng sự kiện &f%zone% &7khi đang tắt PvP! Dùng &f/pvp on &7tại spawn'
+# %minutes% (afk-spawn.minutes)
+afk-spawn-teleported: '&#FFD166(!) Bạn đang tắt PvP và đứng AFK &f%minutes% phút &#FFD166nên được đưa về &f/spawn'

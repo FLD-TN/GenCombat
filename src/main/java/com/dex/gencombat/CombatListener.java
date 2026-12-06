@@ -134,7 +134,52 @@ public final class CombatListener implements Listener {
         if (plugin.newbie().protectedNow(victim)) {
             event.setCancelled(true);
             plugin.send(attacker, "newbie-target");
+            return;
         }
+        if (plugin.pvpToggle().isOff(attacker)) {
+            event.setCancelled(true);
+            plugin.pvpToggle().notifyThrottled(attacker, "pvp-attack-blocked");
+            return;
+        }
+        if (plugin.pvpToggle().isOff(victim)) {
+            event.setCancelled(true);
+            plugin.pvpToggle().notifyThrottled(attacker, "pvp-target-off");
+        }
+    }
+
+    /**
+     * Harmful splash potions (poison, slowness, weakness...) put no damage event on the victim: a player who may not be
+     * hit (spawn, /pvp off, new player protection, peace) gets none of their effects either.
+     */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onSplash(org.bukkit.event.entity.PotionSplashEvent event) {
+        if (!harmful(event.getPotion().getEffects())) return;
+        Player thrower = behind(event.getPotion());
+        if (thrower == null) return;
+        for (org.bukkit.entity.LivingEntity e : event.getAffectedEntities()) {
+            if (e instanceof Player victim && !victim.equals(thrower) && !cm().pvpAllowed(thrower, victim)) {
+                event.setIntensity(victim, 0);
+            }
+        }
+    }
+
+    /** Same for lingering potion clouds. */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onCloud(org.bukkit.event.entity.AreaEffectCloudApplyEvent event) {
+        org.bukkit.entity.AreaEffectCloud cloud = event.getEntity();
+        java.util.List<org.bukkit.potion.PotionEffect> effects = new java.util.ArrayList<>(cloud.getCustomEffects());
+        if (cloud.getBasePotionType() != null) effects.addAll(cloud.getBasePotionType().getPotionEffects());
+        if (!harmful(effects)) return;
+        if (!(cloud.getSource() instanceof Player thrower)) return;
+        event.getAffectedEntities().removeIf(e -> e instanceof Player victim && !victim.equals(thrower)
+                && !cm().pvpAllowed(thrower, victim));
+    }
+
+    private static boolean harmful(java.util.Collection<org.bukkit.potion.PotionEffect> effects) {
+        for (org.bukkit.potion.PotionEffect e : effects) {
+            if (e.getType().getCategory() == org.bukkit.potion.PotionEffectTypeCategory.HARMFUL) return true;
+        }
+        return false;
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

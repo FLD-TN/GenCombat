@@ -16,6 +16,9 @@ commands:
     description: Bảo vệ người mới (xem / tắt sớm)
     usage: /newbie [off]
     aliases: [pvpprotection]
+  pvp:
+    description: Bật / tắt PvP cá nhân (tại spawn)
+    usage: /pvp [on|off]
   gencombat:
     description: GenCombat admin
     usage: /gencombat <tag|untag|newbie|region|info|reload>
@@ -27,4 +30,7 @@ permissions:
     default: op
   gencombat.bypass:
     description: Bỏ qua lệnh / teleport bị chặn khi combat
+    default: op
+  gencombat.afk.bypass:
+    description: Bỏ qua tự động về spawn khi AFK 30 phút
     default: op

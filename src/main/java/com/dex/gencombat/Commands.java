@@ -51,6 +51,10 @@ public final class Commands implements TabExecutor {
                 else if (plugin.newbie().protectedNow(p)) plugin.send(p, "newbie-left", "time", Newbie.time(plugin.newbie().msLeft(p)));
                 else plugin.send(p, "newbie-none");
             }
+            case "pvp" -> {
+                if (!(s instanceof Player p)) return true;
+                plugin.pvpToggle().command(p, a);
+            }
             default -> admin(s, a);
         }
         return true;
@@ -178,6 +182,8 @@ public final class Commands implements TabExecutor {
         String name = command.getName().toLowerCase(Locale.ROOT);
         if (name.equals("newbie")) {
             if (a.length == 1) out.add("off");
+        } else if (name.equals("pvp")) {
+            if (a.length == 1) out.addAll(List.of("on", "off"));
         } else if (name.equals("gencombat") && s.hasPermission("gencombat.admin")) {
             if (a.length == 1) out.addAll(List.of("tag", "untag", "info", "newbie", "region", "reload"));
             else if (a.length == 2 && a[0].equalsIgnoreCase("region")) {

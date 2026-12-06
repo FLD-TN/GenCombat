@@ -65,13 +65,23 @@ public final class CombatManager implements CombatProvider {
 
     @Override
     public boolean newbieRaid(Player p) {
+        if (plugin.pvpToggle().isOff(p)) {
+            plugin.pvpToggle().notifyThrottled(p, "pvp-raid-blocked");
+            return true;
+        }
         return plugin.newbie().warnRaid(p);
     }
 
     @Override
     public boolean pvpAllowed(Player attacker, Player victim) {
         return plugin.listener().rulesBlock(attacker, victim) == null
-                && !plugin.newbie().protectedNow(attacker) && !plugin.newbie().protectedNow(victim);
+                && !plugin.newbie().protectedNow(attacker) && !plugin.newbie().protectedNow(victim)
+                && !plugin.pvpToggle().isOff(attacker) && !plugin.pvpToggle().isOff(victim);
+    }
+
+    @Override
+    public boolean pvpOff(Player p) {
+        return plugin.pvpToggle().isOff(p);
     }
 
     // ------------------------------------------------------------------ tagging
