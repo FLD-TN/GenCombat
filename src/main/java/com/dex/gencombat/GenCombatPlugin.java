@@ -256,6 +256,7 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
             "actionbar", java.util.List.of("&#FF6B6BCombat &f%seconds% giây &8- &7%enemy%"),
             "actionbar-no-enemy", java.util.List.of("&#FF6B6BCombat &f%seconds% giây"),
             "bossbar", java.util.List.of("&cCombat &f%seconds%s"),
+            "elytra-cooldown", java.util.List.of("&#FF6B6BElytra đang hồi &7(còn %seconds% giây)"),
             "newbie-start", java.util.List.of("&#7CFC9A✔ Bạn được bảo vệ người mới &f%minutes% phút&#7CFC9A: không ai đánh được bạn. Đánh người khác hoặc vào vùng sự kiện sẽ mất bảo vệ. &7(/newbie off để tắt sớm)"));
     private static final java.util.Map<String, java.util.List<Object>> OLD_CONFIG = java.util.Map.of(
             "display.bossbar", java.util.List.of(false));
@@ -416,6 +417,23 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
     public void send(Player p, String key, Object... ph) {
         String m = message(key, ph);
         if (!m.isEmpty()) p.sendMessage(Text.color((java.util.Set.of("&8&l(&#E09A00&lG&#E6AA1C&le&#ECB938&ln&#F3C954&lP&#F9D870&lv&#FFE88C&lP&8&l)&8 ", "&8(&#E09A00&lG&#E6AA1C&le&#ECB938&ln&#F3C954&lP&#F9D870&lv&#FFE88C&lP&8)&8 ", "&8(&#E09A00&lG&#E6AA1C&le&#ECB938&ln&#F3C954&lP&#F9D870&lv&#FFE88C&lP&8)  ", "&8(&#E09A00G&#E6AA1Ce&#ECB938n&#F3C954P&#F9D870v&#FFE88CP&8) ", "&8(&#E09A00G&#E6AA1CE&#ECB938N&#F3C954P&#F9D870V&#FFE88CP&8) ").contains(messages.getString("prefix", "")) ? "&8(&#E09A00&lG&#E6AA1C&le&#ECB938&ln&#F3C954&lP&#F9D870&lv&#FFE88C&lP&8) " : messages.getString("prefix", "")) + m));
+    }
+
+    /** player|key -> last time a cooldown line was sent (holding right click fires every tick) */
+    private final java.util.Map<String, Long> cooldownSent = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Owner 06/12/2026: cooldown notices go to chat, not the action bar; at most one line per key per second so a
+     * held click does not flood the chat.
+     */
+    public void sendCooldown(Player p, String key, Object... ph) {
+        long now = System.currentTimeMillis();
+        String k = p.getUniqueId() + "|" + key;
+        Long last = cooldownSent.get(k);
+        if (last != null && now - last < 1000L) return;
+        cooldownSent.put(k, now);
+        if (cooldownSent.size() > 2048) cooldownSent.values().removeIf(t -> now - t > 5000L);
+        send(p, key, ph);
     }
 
     public void actionbar(Player p, String key, Object... ph) {

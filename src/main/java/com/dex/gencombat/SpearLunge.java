@@ -77,7 +77,7 @@ public final class SpearLunge implements Listener {
         long t = System.currentTimeMillis();
         Long r = ready.get(id);
         if (r != null && r > t) {
-            plugin.send(p, "lunge-cooldown", "seconds", (r - t + 999) / 1000);
+            plugin.sendCooldown(p, "lunge-cooldown", "seconds", (r - t + 999) / 1000);
             Location origin = p.getLocation().clone();
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
                 if (!p.isOnline() || p.isDead()) return;

@@ -25,7 +25,7 @@ status: '&#FFD166Bạn đang combat, còn &f%seconds% giây'
 pvp-zone: '&#FF6B6B✘ Không PvP ở đây'
 pvp-peace: '&#FF6B6B✘ Đang hoà bình, chưa PvP được'
 # %seconds%
-elytra-cooldown: '&#FF6B6BElytra đang hồi &7(còn %seconds% giây)'
+elytra-cooldown: '&#FF6B6B✘ Elytra đang hồi. Thử lại sau &f%seconds% giây'
 # Đâm spear Lunge khi cú lao tới đang hồi (vẫn đâm, không lao). %seconds%
 lunge-cooldown: '&#FF6B6B✘ Lunge đang hồi. Thử lại sau &f%seconds% giây'
 status-free: '&#7CFC9A✔ Bạn không combat'

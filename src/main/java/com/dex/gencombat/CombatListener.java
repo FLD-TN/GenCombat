@@ -251,7 +251,7 @@ public final class CombatListener implements Listener {
             long left = end + cd * 1000L - System.currentTimeMillis();
             if (left > 0) {
                 event.setCancelled(true);
-                plugin.actionbar(p, "elytra-cooldown", "seconds", (left + 999) / 1000);
+                plugin.sendCooldown(p, "elytra-cooldown", "seconds", (left + 999) / 1000);
             }
         }
     }
@@ -393,7 +393,7 @@ public final class CombatListener implements Listener {
         for (Material m : POTIONS) {
             if (p.hasCooldown(m)) {
                 event.setCancelled(true);
-                plugin.actionbar(p, "item-cooldown", "seconds", (p.getCooldown(m) + 19) / 20);
+                plugin.sendCooldown(p, "item-cooldown", "seconds", (p.getCooldown(m) + 19) / 20);
                 return;
             }
         }
@@ -412,7 +412,7 @@ public final class CombatListener implements Listener {
         if (seconds <= 0) return;
         if (p.hasCooldown(m)) {
             event.setCancelled(true);
-            plugin.actionbar(p, "item-cooldown", "seconds", (p.getCooldown(m) + 19) / 20);
+            plugin.sendCooldown(p, "item-cooldown", "seconds", (p.getCooldown(m) + 19) / 20);
             return;
         }
         // after the vanilla use (pearl sets its own 1 second cooldown first)
