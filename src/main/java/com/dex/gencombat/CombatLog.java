@@ -77,6 +77,8 @@ public final class CombatLog implements Listener {
         plugin.combat().untag(p, false);
         plugin.combat().forget(p.getUniqueId());
         boolean ignored = ignoredKick(p.getUniqueId());
+        // owner 06/12/2026: leaving a GenDuel match = the duel is lost there, things kept: no combat log
+        if (Duels.inDuel(p)) return;
         if (!was || ignored || p.isDead() || Bukkit.isStopping()) return;
         try {
             if (GenMenuApi.resetting()) return;

@@ -74,6 +74,7 @@ public final class CombatManager implements CombatProvider {
 
     @Override
     public boolean pvpAllowed(Player attacker, Player victim) {
+        if (Duels.pair(attacker, victim)) return true;
         return plugin.listener().rulesBlock(attacker, victim) == null
                 && !plugin.newbie().protectedNow(attacker) && !plugin.newbie().protectedNow(victim)
                 && !plugin.pvpToggle().isOff(attacker) && !plugin.pvpToggle().isOff(victim);

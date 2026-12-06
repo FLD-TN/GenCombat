@@ -119,6 +119,8 @@ public final class CombatListener implements Listener {
         if (!(event.getEntity() instanceof Player victim)) return;
         Player attacker = behind(event.getDamager());
         if (attacker == null || attacker.equals(victim)) return;
+        // owner 06/12/2026: a GenDuel match - both agreed to fight
+        if (Duels.pair(attacker, victim)) return;
         String why = rulesBlock(attacker, victim);
         if (why != null) {
             event.setCancelled(true);
