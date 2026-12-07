@@ -88,6 +88,8 @@ public final class Newbie implements Listener {
 
     /** Protection of a player who just joined (or was online at /reload). */
     public void load(Player p) {
+        // GenBots' bots: never protected (players fight them like anyone)
+        if (p.hasMetadata("genbots-bot")) return;
         String key = "newbie." + p.getUniqueId();
         if (!data().contains(key)) {
             // first time on the server (players who played before GenCombat get none)
