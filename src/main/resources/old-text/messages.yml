@@ -1,0 +1,9 @@
+# Chữ mặc định của jar trước. Dòng nào trên server còn đúng chữ này thì dùng chữ mới của jar.
+pvp-peace: '&#FF6B6B✘ Đang hoà bình, chưa PvP được'
+newbie-target: '&#FF6B6B✘ Người này đang được bảo vệ người mới'
+pvp-wrong-world: '&#FF6B6B✘ Chỉ có thể dùng lệnh /pvp tại world chính'
+pvp-need-spawn: '&#FF6B6B✘ Chỉ có thể dùng lệnh /pvp khi đang đứng ở /spawn'
+pvp-cooldown: '&#FF6B6B✘ Vui lòng đợi &f%seconds% giây &7nữa mới có thể đổi trạng thái PvP'
+pvp-attack-blocked: '&#FF6B6B✘ Bạn đang tắt PvP! Dùng &f/pvp on &7tại spawn để chiến đấu'
+pvp-raid-blocked: '&#FF6B6B✘ Không thể đi raid khi đang tắt PvP! Dùng &f/pvp on &7tại spawn để bật lại'
+pvp-zone-blocked: '&#FF6B6B✘ Không thể vào vùng sự kiện &f%zone% &7khi đang tắt PvP! Dùng &f/pvp on &7tại spawn'

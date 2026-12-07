@@ -124,7 +124,7 @@ public final class CombatListener implements Listener {
         String why = rulesBlock(attacker, victim);
         if (why != null) {
             event.setCancelled(true);
-            plugin.actionbar(attacker, why);
+            plugin.actionbar(attacker, why, "time", GenMenuApi.nextPhaseIn());
             return;
         }
         if (plugin.newbie().protectedNow(attacker)) {
@@ -135,7 +135,7 @@ public final class CombatListener implements Listener {
         }
         if (plugin.newbie().protectedNow(victim)) {
             event.setCancelled(true);
-            plugin.send(attacker, "newbie-target");
+            plugin.send(attacker, "newbie-target", "time", Newbie.time(plugin.newbie().msLeft(victim)));
             return;
         }
         if (plugin.pvpToggle().isOff(attacker)) {

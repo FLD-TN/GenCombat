@@ -271,6 +271,22 @@ public final class GenCombatPlugin extends JavaPlugin implements Listener {
                     : v instanceof java.util.List<?> l && l.isEmpty();
             if (getConfig().isSet(k) && empty) getConfig().set(k, null);
         }
+        // old-text/messages.yml of the jar ("key~2" = one more old text of key): untouched server lines read the new text
+        try (var in = getResource("old-text/messages.yml")) {
+            if (in != null) {
+                YamlConfiguration old = YamlConfiguration.loadConfiguration(
+                        new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+                for (String k : old.getKeys(true)) {
+                    if (old.isConfigurationSection(k)) continue;
+                    String path = k.replaceFirst("~\\d+$", "");
+                    if (messages.isSet(path) && String.valueOf(old.get(k)).equals(String.valueOf(messages.get(path)))) {
+                        messages.set(path, null);
+                    }
+                }
+            }
+        } catch (java.io.IOException ex) {
+            getLogger().warning("Cannot read old-text/messages.yml: " + ex.getMessage());
+        }
         for (var e : OLD_MESSAGES.entrySet()) {
             if (messages.isSet(e.getKey()) && e.getValue().contains(messages.get(e.getKey()))) messages.set(e.getKey(), null);
         }
