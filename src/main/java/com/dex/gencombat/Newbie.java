@@ -43,7 +43,7 @@ public final class Newbie implements Listener {
     public boolean protectedNow(Player p) {
         if (!enabled()) return false;
         // GenBots' bots: never protected, whatever got loaded for them
-        if (p.hasMetadata("genbots-bot") || (p.isPermissionSet("genbots.bot") && p.hasPermission("genbots.bot"))) {
+        if (p.hasMetadata("genbots-bot")) {
             return false;
         }
         Long l = left.get(p.getUniqueId());
