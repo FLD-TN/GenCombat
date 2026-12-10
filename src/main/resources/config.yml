@@ -130,6 +130,11 @@ pvp-toggle:
   require-spawn: true
   allowed-worlds: ['Main']
   drop-sell-multiplier: 0.15
+  # Region WorldGuard người tắt PvP không vào được (10/12/2026): Generators Drop xịn trên cao của Outpost2.
+  # 'tên' = mọi world, 'world:tên' = chỉ world đó. Đang đứng sẵn trong vùng (vào game, mới tạo vùng) thì về /spawn.
+  # Tạo vùng: đứng ở Outpost2, chọn bằng //wand rồi /rg define gens_cao
+  blocked-regions:
+    - Outpost2:gens_cao
 
 # Người đang tắt PvP đứng AFK quá minutes phút thì về /spawn (06/12/2026); đang bật PvP thì không sao (only-pvp-off).
 # AFK = chưa đi xa quá radius-blocks, hoặc bị nước / piston đẩy đi mà không xoay camera (bể AFK vẫn tính là AFK).

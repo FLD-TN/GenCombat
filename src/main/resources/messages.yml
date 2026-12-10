@@ -65,6 +65,8 @@ pvp-turned-off: '&#FFD166✔ Đã &cTẮT PvP&7. Không thể đánh nhau, đi r
 pvp-attack-blocked: '&#FF6B6B✘ Bạn đang tắt PvP, bật lại tại spawn để chiến đấu &8(&e/pvp on&8)'
 pvp-target-off: '&#FF6B6B✘ Người chơi này đang tắt PvP'
 pvp-raid-blocked: '&#FF6B6B✘ Không thể đi raid khi đang tắt PvP, bật lại tại spawn &8(&e/pvp on&8)'
+pvp-region-blocked: '&#FF6B6B✘ Khu Generators Drop trên cao chỉ dành cho người bật PvP, bật lại tại spawn &8(&e/pvp on&8)'
+pvp-region-kicked: '&#FFD166(!) Bạn đang tắt PvP nên không được ở khu Generators Drop trên cao, đã đưa về spawn &8(&e/pvp on&8)'
 pvp-zone-blocked: '&#FF6B6B✘ Không thể vào vùng sự kiện &f%zone% &#FF6B6Bkhi đang tắt PvP, bật lại tại spawn &8(&e/pvp on&8)'
 # %minutes% (afk-spawn.minutes)
 afk-spawn-teleported: '&#FFD166(!) Bạn đang tắt PvP và đứng AFK &f%minutes% phút &#FFD166nên được đưa về &f/spawn'

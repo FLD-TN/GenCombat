@@ -26,6 +26,8 @@ import java.util.UUID;
  * /pvp on|off: only usable at spawn in configured worlds (default: Main), not while in combat, with a 60s cooldown.
  * While PvP is off: no PvP, no raiding, no enemy drops / debuffs, cannot enter GenEvents zones, generator drop sales
  * pay pvp-toggle.drop-sell-multiplier (15%). AFK for 30 minutes sends them to /spawn (AfkSpawn).
+ * Owner 10/12/2026: they also cannot enter the WorldGuard regions of pvp-toggle.blocked-regions (the rich map gens up
+ * high in Outpost2); someone already inside (join, region set later) is sent to /spawn.
  */
 public final class PvpToggle implements Listener {
 
@@ -33,6 +35,7 @@ public final class PvpToggle implements Listener {
     private final Set<UUID> off = new HashSet<>();
     private final Map<UUID, Long> cooldownUntil = new HashMap<>();
     private final Map<UUID, Long> noticeAt = new HashMap<>();
+    private final Map<UUID, Long> kickedAt = new HashMap<>();
     private volatile boolean active;
 
     public PvpToggle(GenCombatPlugin plugin) {
@@ -146,7 +149,11 @@ public final class PvpToggle implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
-        load(event.getPlayer());
+        Player p = event.getPlayer();
+        load(p);
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (p.isOnline() && isOff(p) && blockedRegion(p.getLocation()) != null) kickOut(p);
+        }, 20L);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -175,15 +182,56 @@ public final class PvpToggle implements Listener {
     private boolean checkZone(Player p, Location from, Location to, Cancellable event) {
         if (to == null || !isOff(p)) return false;
         String zone = GenMenuApi.eventZone(to);
-        if (zone == null || GenMenuApi.eventZone(from) != null) return false;
+        if (zone != null && GenMenuApi.eventZone(from) == null) {
+            event.setCancelled(true);
+            notifyThrottled(p, "pvp-zone-blocked", "zone", zone);
+            return true;
+        }
+        if (blockedRegion(to) == null) return false;
+        if (blockedRegion(from) != null) {
+            // already inside (logged in there, region set later): only /spawn gets them out
+            if (!(event instanceof PlayerTeleportEvent)) kickOut(p);
+            return false;
+        }
         event.setCancelled(true);
-        notifyThrottled(p, "pvp-zone-blocked", "zone", zone);
+        notifyThrottled(p, "pvp-region-blocked");
         return true;
+    }
+
+    /** First region of pvp-toggle.blocked-regions containing {@code l} ('name' or 'world:name'), else null. */
+    private String blockedRegion(Location l) {
+        if (l == null || l.getWorld() == null) return null;
+        List<String> list = plugin.getConfig().getStringList("pvp-toggle.blocked-regions");
+        if (list.isEmpty() || !plugin.getServer().getPluginManager().isPluginEnabled("WorldGuard")) return null;
+        String world = l.getWorld().getName();
+        for (String entry : list) {
+            if (entry == null || entry.isBlank()) continue;
+            String id = entry.trim();
+            int c = id.indexOf(':');
+            if (c >= 0) {
+                if (!id.substring(0, c).equalsIgnoreCase(world)) continue;
+                id = id.substring(c + 1);
+            }
+            if (WorldGuardHook.priorityAt(l, id.toLowerCase(java.util.Locale.ROOT)) != WorldGuardHook.NONE) return id;
+        }
+        return null;
+    }
+
+    private void kickOut(Player p) {
+        long now = System.currentTimeMillis();
+        Long last = kickedAt.get(p.getUniqueId());
+        if (last != null && now - last < 3000L) return;
+        kickedAt.put(p.getUniqueId(), now);
+        String cmd = plugin.getConfig().getString("afk-spawn.command", "spawn");
+        if (cmd.startsWith("/")) cmd = cmd.substring(1);
+        if (!cmd.isBlank()) p.performCommand(cmd);
+        plugin.send(p, "pvp-region-kicked");
     }
 
     public void cleanup() {
         long now = System.currentTimeMillis();
         cooldownUntil.values().removeIf(t -> t <= now);
         noticeAt.values().removeIf(t -> now - t >= 10_000L);
+        kickedAt.values().removeIf(t -> now - t >= 10_000L);
     }
 }
